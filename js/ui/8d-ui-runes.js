@@ -178,6 +178,24 @@ UIController.prototype.showRuneEquipModal = function(vasenId, slotIndex = null) 
 
     const allRunes = RUNE_LIST.filter(runeId => gameState.collectedRunes.has(runeId));
 
+    // A filled slot can also simply be emptied
+    const slotRuneId = slotIndex !== null && slotIndex !== undefined ? vasen.runes[slotIndex] : null;
+    if (slotRuneId && RUNES[slotRuneId]) {
+        const unequipBtn = document.createElement('button');
+        unequipBtn.className = 'rune-equip-btn rune-unequip-btn';
+        unequipBtn.innerHTML = `
+            <span class="rune-symbol">✕</span>
+            <span class="rune-name">Unequip ${RUNES[slotRuneId].name}</span>
+            <span class="rune-effect">Leave this slot empty.</span>
+        `;
+        unequipBtn.onclick = () => {
+            modal.classList.remove('active');
+            ui.checkAndHideOverlay();
+            this.unequipRune(vasenId, slotRuneId);
+        };
+        runeList.appendChild(unequipBtn);
+    }
+
     if (allRunes.length === 0) {
         runeList.innerHTML = '<p class="empty-message">No runes collected yet.</p>';
     } else {

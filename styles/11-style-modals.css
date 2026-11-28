@@ -787,6 +787,12 @@
     border-color: var(--border-light);
 }
 
+/* "Unequip" row at the top of the Equip Rune list: dashed, like an empty slot */
+.rune-equip-btn.rune-unequip-btn {
+    border-style: dashed;
+    color: var(--text-secondary);
+}
+
 .rune-equip-btn:disabled,
 .rune-select-btn:disabled {
     opacity: 0.5 !important;
