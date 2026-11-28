@@ -736,7 +736,9 @@
    goes on (the name and meter punch out once) and a little more glow. */
 .ragnarok-panel.is-overflowing {
     box-shadow: 0 0 24px rgba(242, 161, 68, 0.5), inset 0 -30px 38px -20px rgba(210, 122, 106, 0.38);
-    animation: ragnarokPanelFlare 0.6s ease-out;
+    /* modalSlideIn stays listed so it counts as the same (finished) entry
+       animation; dropping it would replay the fade-in when a rule turns off */
+    animation: modalSlideIn 0.25s ease, ragnarokPanelFlare 0.6s ease-out;
 }
 
 .ragnarok-panel.is-overflowing .ragnarok-tier-name {
