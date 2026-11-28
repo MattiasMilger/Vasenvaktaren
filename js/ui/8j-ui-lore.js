@@ -21,7 +21,7 @@ UIController.prototype.showLore = function() {
 
 // Tutorial glow on the header Lore Book button: shown only after the very first
 // lore unlock, until the player opens the book (hidden when Disable Tutorial is
-// on). Inside the book, that first entry glows until it is expanded. Later
+// on). Inside the book, that first entry is marked only by its unread sparkle. Later
 // unlocks only show their toast, so the glow doesn't get old over many saves.
 UIController.prototype.updateLoreButtonGlow = function() {
     const btn = document.getElementById('lore-btn');
@@ -247,10 +247,9 @@ UIController.prototype.renderLore = function() {
             card.classList.remove('lore-entry-unread');
             changed = true;
         }
-        // Opening the tutorial entry stops its glow
+        // Opening the tutorial entry completes the Lore Book tutorial
         if (key === gameState.tutorialLoreEntry) {
             gameState.tutorialLoreEntry = null;
-            card.classList.remove('tutorial-blink');
             changed = true;
         }
         if (changed) gameState.saveGame();
@@ -375,14 +374,11 @@ UIController.prototype.renderLoreEntryCard = function(entry) {
         ? `<button class="lore-info-btn" type="button" data-entry-info="${entry.key}">i</button>`
         : '';
 
-    // Lore Book tutorial: the first unlocked entry glows until it is opened
-    // (hidden when Disable Tutorial is on)
-    const newClass = (gameState.tutorialLoreEntry === entry.key && this.areTipsEnabled()) ? ' tutorial-blink' : '';
-    // Unread marker: a small twinkling gold sparkle after the name until first opened
+    // Unread marker (no extra tutorial glow on the entry: the marker already points it out): a small twinkling gold sparkle after the name until first opened
     const unreadClass = gameState.readLoreEntries.has(entry.key) ? '' : ' lore-entry-unread';
 
     return `
-        <div class="lore-entry-card lore-entry-unlocked${newClass}${unreadClass}" data-key="${entry.key}">
+        <div class="lore-entry-card lore-entry-unlocked${unreadClass}" data-key="${entry.key}">
             <div class="lore-entry-header">
                 <span class="lore-entry-chevron"></span>
                 <span class="lore-entry-name">${name}<span class="lore-unread-mark" aria-label="Unread"></span></span>

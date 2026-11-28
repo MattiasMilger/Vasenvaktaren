@@ -26,6 +26,8 @@ Game.prototype.explore = function() {
 // Start combat with wild Vasen
 Game.prototype.startCombat = function(enemyVasen) {
     gameState.inCombat = true;
+    // Stop the Explore tutorial glow while fighting (it returns after combat)
+    ui.updateExploreButton();
 
     // Get player team (non-null party members)
     const playerTeam = gameState.party.filter(p => p !== null);

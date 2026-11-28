@@ -139,12 +139,11 @@ UIController.prototype.updateExploreButton = function() {
 
             // Explore tutorial - blink Explore button until the player has tamed
             // their first väsen. Derived purely from state on every call (no cached
-            // this.exploreTutorialActive flag), so a render triggered while
-            // gameState.inCombat is still true (e.g. during victory processing in
-            // handleCombatEnd(), before endCombat() runs) can't strip the blink
-            // prematurely regardless of whether the väsen was tamed.
+            // this.exploreTutorialActive flag), so it can't be stripped prematurely.
+            // Paused during combat (the button can't be pressed then, and the glow
+            // would suggest it should be); endCombat()'s refreshUI() brings it back.
             this.exploreBtn.classList.toggle('tutorial-blink',
-                !gameState.firstExploreTutorialShown && hasParty && this.areTipsEnabled());
+                !gameState.firstExploreTutorialShown && hasParty && !gameState.inCombat && this.areTipsEnabled());
 
             // Show/hide challenge button
             if (zone.guardian) {
