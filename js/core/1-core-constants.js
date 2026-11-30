@@ -22,6 +22,8 @@ const GAME_CONFIG = {
     STARTER_LEVEL: 10,
     BASE_LEVEL_UP_EXP: 55,          // Linear coefficient in the exp-to-level formula: floor(BASE_LEVEL_UP_EXP * level + LEVEL_UP_ACCELERATION * level²)
     LEVEL_UP_ACCELERATION: 6,       // Quadratic coefficient in the same formula, making exp requirements grow faster at higher levels
+    EARLY_LEVEL_EXP_MULTIPLIER: 0.4, // Exp requirement multiplier at level 1; scales linearly up to 1.0 at EARLY_LEVEL_EXP_TAPER_END (speeds up early leveling)
+    EARLY_LEVEL_EXP_TAPER_END: 20,  // From this level onward the exp requirement is unmodified
     ATTRIBUTE_LEVEL_SCALING_RATE: 0.035,
     STARTING_ITEMS_AMOUNT: 3,
     NEW_ZONE_ITEMS_AMOUNT: 2,
@@ -867,10 +869,18 @@ function getWildRuneCountForZone(zoneKey) {
 }
 
 function getRequiredExpForLevel(level) {
-    return Math.floor(
-        (GAME_CONFIG.BASE_LEVEL_UP_EXP * level) + 
-        (GAME_CONFIG.LEVEL_UP_ACCELERATION * level * level)
-    );
+    const baseRequired =
+        (GAME_CONFIG.BASE_LEVEL_UP_EXP * level) +
+        (GAME_CONFIG.LEVEL_UP_ACCELERATION * level * level);
+
+    // Early-level discount: starts at EARLY_LEVEL_EXP_MULTIPLIER on level 1 and
+    // fades linearly to no discount at EARLY_LEVEL_EXP_TAPER_END
+    const floor = GAME_CONFIG.EARLY_LEVEL_EXP_MULTIPLIER;
+    const taperEnd = GAME_CONFIG.EARLY_LEVEL_EXP_TAPER_END;
+    const progress = Math.min(1, Math.max(0, (level - 1) / (taperEnd - 1)));
+    const multiplier = floor + (1 - floor) * progress;
+
+    return Math.max(1, Math.floor(baseRequired * multiplier));
 }
 
 function getExpYield(enemyLevel, rarity) {
