@@ -9,8 +9,6 @@
 //   Lost Runes      knocked-out väsen lose their runes, which go back to being
 //                   undiscovered so exploring can find them again
 //   Weak Healing    healing outside combat is halved (getHealMultiplier())
-//   More Fights     more wild väsen while exploring, fewer other finds
-//                   (getExplorationRates(), getPityThreshold())
 // The Endless Tower is safe from both Permadeath and Lost Runes.
 //
 // Reloading the page can't undo a death or a lost rune. When a combat starts

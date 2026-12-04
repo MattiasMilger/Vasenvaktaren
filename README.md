@@ -37,7 +37,7 @@ Have thoughts on the game, balance ideas, or found a bug? Leave feedback and joi
 - 24 equippable runes with unique effects
 - Two rune slots on every väsen from level 1 (wild väsen in the first zone carry one rune; from the second zone on, wild väsen and guardians carry two)
 - Strategic combinations for different builds
-- Bindrunes: any two equipped runes form a bindrune; certain pairs unlock a hidden combined effect, while the rest grant a small bonus
+- Bindrunes: any two equipped runes form a bindrune; certain pairs unlock a hidden combined effect, while the rest grant a small bonus. Each rune is tied to one of health, megin, strength, wisdom, defense or durability (elemental runes follow their element's attribute: fire strength, water wisdom, earth defense, nature health, wind durability) and adds +2.5% (health, megin) or +1% (the other four) to it, so two runes tied to the same attribute give +5% / +2% and a mixed pair gives half of each
 
 ### Exploration
 
@@ -111,10 +111,9 @@ Optional rules for a harder journey. On the New Game screen, choose **Standard M
 | **Permadeath** | Väsen knocked out in combat die for good. If none are left, the save is over |
 | **Lost Runes** | Väsen knocked out in combat lose the runes they wear. Lost runes can be found again by exploring |
 | **Weak Healing** | Healing outside combat is halved: Sacred Wells, taming items and the heal after each fight |
-| **More Fights** | Wild väsen are met far more often while exploring, so items, Sacred Wells and runes turn up less. Measured over many explorations, including the guaranteed-find rules: about 57% of explorations become fights instead of 39%, with about half as many items and Sacred Wells per fight |
 
 - **Fleeing** knocks out the väsen on the field: it stays behind to cover the retreat. In a normal game that changes nothing (the party is left at 5% health anyway), but with Permadeath it dies and with Lost Runes it loses its runes. Swap in another väsen first to choose who stays behind
-- Every rule counts the same. A meter fills as rules are added and names the difficulty after the events before the end of the world: one rule is **Fimbulvinter**, two are **Gjallarhorn**, and any three (all but one) reach **Ragnarök**. With all four on it is still Ragnarök, with a small "oomph" as the last rule goes on and a little more glow
+- Every rule counts the same. A meter fills as rules are added and names the difficulty after the events before the end of the world: one rule is **Fimbulvinter**, two are **Gjallarhorn**, and all three reach **Ragnarök**, with a small "oomph" as the last rule goes on
 - **Permadeath-free zone:** Idunn's apples keep every väsen, and its runes, safe within the Endless Tower. Even with Permadeath or Lost Runes, väsen that fall in the tower return when the run ends. The party leaves the tower at the health it had before the climb (with full Megin), so the tower is never a free heal
 - When a väsen dies or loses its runes, a popup and a combat log line say so at once, and a summary follows the fight
 - The difficulty is shown next to the Player Profile button (click it for the rules), in Settings (with the save slot and start date) and on the main menu save cards

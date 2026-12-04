@@ -231,12 +231,14 @@ const GAME_CONFIG = {
     RUNE_BIND_GIFU_HAGAL_BUFF_STAGES: 1,              // Stages the random attribute of each ally is raised by
     // Naudiz + Odal: neutral and weak hits get the Odal bonus regardless of megin cost (never stacks with Odal itself)
     RUNE_BIND_NAUDIZ_ODAL_DAMAGE_BOOST: 0.18,         // +% damage of neutral and weak hits that Odal alone would not boost
-    // Generic bindrune: any two runes without a bindrune of their own. The ätt
-    // (family of eight runes) of each rune decides which bonus the pair gives;
-    // see GENERIC_BIND_RUNE_BONUSES in 4-core-runes.js
-    RUNE_BIND_GENERIC_HEALTH_BONUS: 0.05,             // +% max health
-    RUNE_BIND_GENERIC_MEGIN_BONUS: 0.05,              // +% max megin
-    RUNE_BIND_GENERIC_ATTRIBUTE_BONUS: 0.02,          // +% strength, wisdom, defense or durability
+    // Generic bindrune: any two runes without a bindrune of their own. Each rune
+    // adds the bonus of the attribute it is tied to (RUNE_GENERIC_ATTRIBUTES in
+    // 4-core-runes.js). Each rune adds half of a full bonus, so a pair tied to
+    // the same attribute gives the full bonus (5% health/megin, 2% the others)
+    // and a mixed pair gives half of each
+    RUNE_BIND_GENERIC_HEALTH_BONUS: 0.025,            // +% max health, per rune tied to health
+    RUNE_BIND_GENERIC_MEGIN_BONUS: 0.025,             // +% max megin, per rune tied to megin
+    RUNE_BIND_GENERIC_ATTRIBUTE_BONUS: 0.01,          // +% strength, wisdom, defense or durability, per rune tied to it
 
     // =============================================================================
     // ENEMY AI CONFIGURATION

@@ -233,28 +233,6 @@ class GameState {
         return this.modes.weakHealing ? GAME_MODES.weakHealing.healMultiplier : 1;
     }
 
-    // More Fights: exploration odds with wild väsen raised to the rule's share
-    // and the other finds scaled down to fit (the normal odds when it is off)
-    getExplorationRates() {
-        if (!this.modes.moreFights) return EXPLORATION_RATES;
-        const wild = GAME_MODES.moreFights.wildChance;
-        const scale = (1 - wild) / (1 - EXPLORATION_RATES.WILD_VASEN);
-        return {
-            WILD_VASEN: wild,
-            ITEM: EXPLORATION_RATES.ITEM * scale,
-            SACRED_WELL: EXPLORATION_RATES.SACRED_WELL * scale,
-            RUNE: EXPLORATION_RATES.RUNE * scale
-        };
-    }
-
-    // Pity threshold (GAME_CONFIG key). More Fights makes items, Sacred Wells
-    // and runes wait longer, so their pity doesn't undo the rule.
-    getPityThreshold(key) {
-        const base = GAME_CONFIG[key];
-        if (!this.modes.moreFights || key === 'PITY_COMBAT_THRESHOLD') return base;
-        return Math.round(base * GAME_MODES.moreFights.pityMultiplier);
-    }
-
     // Runes ever found (runes lost to Lost Runes still count)
     getFoundRuneCount() {
         return new Set([...this.foundRunes, ...this.collectedRunes]).size;
@@ -727,12 +705,12 @@ class GameState {
     rollEncounterType() {
         // Check if all runes collected
         const allRunesCollected = this.collectedRunes.size >= RUNE_LIST.length;
-        const rates = this.getExplorationRates(); // Ragnarök Mode: More Fights
+        const rates = EXPLORATION_RATES;
 
         let encounterType;
 
         // Priority 1: Sacred Well pity (triggers after threshold combats without a well)
-        if (this.sacredWellCounter >= this.getPityThreshold('PITY_SACRED_WELL_THRESHOLD')) {
+        if (this.sacredWellCounter >= GAME_CONFIG.PITY_SACRED_WELL_THRESHOLD) {
             encounterType = 'well';
         }
         // Priority 2: Combat pity (triggers after threshold explores without combat)
@@ -740,11 +718,11 @@ class GameState {
             encounterType = 'vasen';
         }
         // Priority 3: Item pity (triggers after threshold explores without an item)
-        else if (this.itemCounter >= this.getPityThreshold('PITY_ITEM_THRESHOLD')) {
+        else if (this.itemCounter >= GAME_CONFIG.PITY_ITEM_THRESHOLD) {
             encounterType = 'item';
         }
         // Priority 4: Rune pity (triggers after threshold explores without a rune, only if runes remain)
-        else if (!allRunesCollected && this.runeCounter >= this.getPityThreshold('PITY_RUNE_THRESHOLD')) {
+        else if (!allRunesCollected && this.runeCounter >= GAME_CONFIG.PITY_RUNE_THRESHOLD) {
             encounterType = 'rune';
         }
         // Priority 5: Normal RNG

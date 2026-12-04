@@ -48,29 +48,18 @@ const GAME_MODES = {
         points: 1,
         healMultiplier: 0.5,
         description: 'Healing outside combat is halved: Sacred Wells, taming items and the heal after each fight.'
-    },
-    moreFights: {
-        id: 'moreFights',
-        name: 'More Fights',
-        icon: 'swords',
-        points: 1,
-        wildChance: 0.7,      // share of explorations that are wild väsen (normally 46%)
-        pityMultiplier: 1.5,  // items, Sacred Wells and runes wait longer for their pity
-        description: 'Wild väsen are met far more often while exploring, so items, Sacred Wells and runes turn up less.'
     }
 };
-const GAME_MODE_LIST = ['permadeath', 'lostRunes', 'weakHealing', 'moreFights'];
+const GAME_MODE_LIST = ['permadeath', 'lostRunes', 'weakHealing'];
 
 // Difficulty tiers, named after the events leading up to the end of the world.
-// Every rule counts one point, and any three (all but one) reach Ragnarök.
+// Every rule counts one point, so all three rules on reach Ragnarök.
 const RAGNAROK_TIERS = [
     { level: 1, minPoints: 1, name: 'Fimbulvinter', line: 'Three winters without a summer.' },
     { level: 2, minPoints: 2, name: 'Gjallarhorn',  line: 'Heimdall\'s horn sounds across the worlds.' },
     { level: 3, minPoints: 3, name: 'Ragnarök',     line: 'The world burns. Few will see the dawn.' }
 ];
 const RAGNAROK_POINTS = RAGNAROK_TIERS[RAGNAROK_TIERS.length - 1].minPoints;
-// Points with every rule on: Ragnarök overflowing (a small extra effect only)
-const RAGNAROK_MAX_POINTS = GAME_MODE_LIST.reduce((sum, id) => sum + GAME_MODES[id].points, 0);
 
 function createDefaultModes() {
     const modes = {};
@@ -79,7 +68,7 @@ function createDefaultModes() {
 }
 
 // Read stored modes. Unknown ids (rules tried and removed during development,
-// such as hardcore, noMythicals or slowGrowth) are dropped, and a rule whose
+// such as hardcore, noMythicals, slowGrowth or moreFights) are dropped, and a rule whose
 // requirement is off is turned off.
 function normalizeModes(modes) {
     const normalized = createDefaultModes();
@@ -108,12 +97,7 @@ function getRagnarokTier(modes) {
     return tier;
 }
 
-// Every rule on: past Ragnarök's threshold (same tier, a little extra glow on the New Game screen)
-function isRagnarokOverflowing(modes) {
-    return getRagnarokPoints(modes) >= RAGNAROK_MAX_POINTS && RAGNAROK_MAX_POINTS > RAGNAROK_POINTS;
-}
-
-// How full the difficulty meter is (0 to 1; full from Ragnarök up)
+// How full the difficulty meter is (0 to 1; full at Ragnarök)
 function getRagnarokFill(modes) {
     return Math.min(1, getRagnarokPoints(modes) / RAGNAROK_POINTS);
 }

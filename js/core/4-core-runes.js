@@ -712,67 +712,102 @@ const BIND_RUNE_PROC_EFFECTS = {
 // it never makes a rune eligible (getBindRuneEligibleRunes) and is never offered
 // as a pair by Auto Equip Runes.
 //
-// Its bonus depends on the ätt of each rune. The Elder Futhark is divided into
-// three ätter ("families") of eight runes, named after their first rune, and
-// RUNE_LIST is already in futhark order. The two ätter of the pair pick one of
-// six bonuses (order does not matter).
-const RUNE_AETTIR = {
-    FREYR: { name: 'Freyr\'s ätt', runes: ['FEHU', 'URUZ', 'THURS', 'ANSUZ', 'RAIDO', 'KAUNAN', 'GIFU', 'WYNJA'] },
-    HAGAL: { name: 'Hagal\'s ätt', runes: ['HAGAL', 'NAUDIZ', 'ISAZ', 'JERA', 'EIHWAZ', 'PERTHO', 'ALGIZ', 'SOL'] },
-    TYR:   { name: 'Tyr\'s ätt',   runes: ['TYR', 'BJARKA', 'EHWAZ', 'MANNAZ', 'LAGUZ', 'INGUZ', 'DAGAZ', 'ODAL'] }
+// Every rune is tied to one attribute, and each rune of the pair adds half a
+// bonus to its own attribute: two runes tied to the same attribute give the
+// full bonus, two different ones give half of each. Elemental runes follow their element's attribute (ELEMENT_BONUSES:
+// fire strength, water wisdom, earth defense, nature health, wind durability);
+// the others follow what the rune does. Four runes per attribute.
+const runeElementAttribute = element => Object.keys(ELEMENT_BONUSES[element])[0];
+const RUNE_GENERIC_ATTRIBUTES = {
+    // Elemental runes
+    KAUNAN: runeElementAttribute(ELEMENTS.FIRE),    // fire hits
+    SOL:    runeElementAttribute(ELEMENTS.FIRE),    // fire skills raise attributes
+    LAGUZ:  runeElementAttribute(ELEMENTS.WATER),   // water hits
+    ISAZ:   runeElementAttribute(ELEMENTS.WATER),   // water skills raise attributes
+    PERTHO: runeElementAttribute(ELEMENTS.EARTH),   // earth hits
+    EIHWAZ: runeElementAttribute(ELEMENTS.EARTH),   // earth skills raise attributes
+    BJARKA: runeElementAttribute(ELEMENTS.NATURE),  // nature hits
+    ALGIZ:  runeElementAttribute(ELEMENTS.NATURE),  // nature skills heal
+    TYR:    runeElementAttribute(ELEMENTS.WIND),    // wind hits
+    EHWAZ:  runeElementAttribute(ELEMENTS.WIND),    // wind skills raise attributes
+    // Other runes
+    RAIDO:  'strength',    // wisdom attacks become strength attacks
+    DAGAZ:  'strength',    // more damage on entering the battlefield
+    ANSUZ:  'wisdom',      // strength attacks become wisdom attacks
+    NAUDIZ: 'wisdom',      // weak hits lower enemy attributes
+    FEHU:   'defense',     // takes less damage from potent hits
+    THURS:  'defense',     // returns damage taken from attack hits
+    JERA:   'health',      // cheap skills heal
+    MANNAZ: 'health',      // utility skills heal
+    WYNJA:  'durability',  // blocks an enemy debuff
+    HAGAL:  'durability',  // weakens the enemy when knocked out
+    URUZ:   'megin',       // more megin
+    ODAL:   'megin',       // cheap attacks deal more damage
+    GIFU:   'megin',       // shares raised attributes with allies
+    INGUZ:  'megin'        // hits may lower an enemy attribute
 };
-const RUNE_AETT_LIST = Object.keys(RUNE_AETTIR);
 
-// attribute: 'health' and 'megin' raise the maximum, the other four raise the
-// attribute itself (before attribute stages). bonusKey names the GAME_CONFIG amount.
-const GENERIC_BIND_RUNE_BONUSES = [
-    { aettir: ['FREYR', 'FREYR'], attribute: 'health',     bonusKey: 'RUNE_BIND_GENERIC_HEALTH_BONUS' },
-    { aettir: ['HAGAL', 'HAGAL'], attribute: 'defense',    bonusKey: 'RUNE_BIND_GENERIC_ATTRIBUTE_BONUS' },
-    { aettir: ['TYR',   'TYR'],   attribute: 'strength',   bonusKey: 'RUNE_BIND_GENERIC_ATTRIBUTE_BONUS' },
-    { aettir: ['FREYR', 'HAGAL'], attribute: 'megin',      bonusKey: 'RUNE_BIND_GENERIC_MEGIN_BONUS' },
-    { aettir: ['FREYR', 'TYR'],   attribute: 'durability', bonusKey: 'RUNE_BIND_GENERIC_ATTRIBUTE_BONUS' },
-    { aettir: ['HAGAL', 'TYR'],   attribute: 'wisdom',     bonusKey: 'RUNE_BIND_GENERIC_ATTRIBUTE_BONUS' }
-];
+// Display order of the attributes (Runes info in the Lore Book)
+const GENERIC_BIND_RUNE_ATTRIBUTES = ['health', 'megin', 'strength', 'wisdom', 'defense', 'durability'];
 
-// The ätt key (FREYR, HAGAL or TYR) a rune belongs to, or null
-function getRuneAett(runeId) {
-    return RUNE_AETT_LIST.find(key => RUNE_AETTIR[key].runes.includes(runeId)) || null;
+// The GAME_CONFIG amount each rune adds for its attribute. 'health' and
+// 'megin' raise the maximum; the other four raise the attribute itself
+// (before attribute stages).
+function getGenericBindRuneAttributeBonus(attribute) {
+    if (attribute === 'health') return GAME_CONFIG.RUNE_BIND_GENERIC_HEALTH_BONUS;
+    if (attribute === 'megin') return GAME_CONFIG.RUNE_BIND_GENERIC_MEGIN_BONUS;
+    return GAME_CONFIG.RUNE_BIND_GENERIC_ATTRIBUTE_BONUS;
 }
 
-// The GENERIC_BIND_RUNE_BONUSES entry for two runes' ätter, or null
-function getGenericBindRuneBonusEntry(runeA, runeB) {
-    const a = getRuneAett(runeA);
-    const b = getRuneAett(runeB);
-    if (!a || !b) return null;
-    return GENERIC_BIND_RUNE_BONUSES.find(entry =>
-        (entry.aettir[0] === a && entry.aettir[1] === b) ||
-        (entry.aettir[0] === b && entry.aettir[1] === a)
-    ) || null;
+// The attribute a rune adds to the generic bindrune, or null
+function getRuneGenericAttribute(runeId) {
+    return RUNE_GENERIC_ATTRIBUTES[runeId] || null;
 }
 
-// Player-facing text for a generic bindrune bonus entry
-function getGenericBindRuneEffectText(entry) {
-    if (!entry) return '';
-    return `This väsen has ${Math.round(GAME_CONFIG[entry.bonusKey] * 100)}% more ${entry.attribute}`;
+// The bonuses two runes give together: [{ attribute, amount }], one entry per
+// attribute (two runes with the same attribute give one entry with both
+// amounts added), in the runes' order
+function getGenericBindRuneBonuses(runeA, runeB) {
+    const bonuses = [];
+    [runeA, runeB].forEach(runeId => {
+        const attribute = getRuneGenericAttribute(runeId);
+        if (!attribute) return;
+        const amount = getGenericBindRuneAttributeBonus(attribute);
+        const existing = bonuses.find(b => b.attribute === attribute);
+        if (existing) existing.amount += amount;
+        else bonuses.push({ attribute, amount });
+    });
+    return bonuses;
+}
+
+// A bonus fraction as a percentage with at most one decimal (0.025 -> "2.5")
+function formatGenericBindRunePercent(amount) {
+    return String(Number((amount * 100).toFixed(1)));
+}
+
+// Player-facing text for a list of generic bindrune bonuses
+function getGenericBindRuneEffectText(bonuses) {
+    if (!bonuses || bonuses.length === 0) return '';
+    const parts = bonuses.map(b => `${formatGenericBindRunePercent(b.amount)}% more ${b.attribute}`);
+    return `This väsen has ${parts.join(' and ')}`;
 }
 
 // The generic bindrune two runes form (only meaningful when they have no
 // bindrune of their own)
 function makeGenericBindRune(runeA, runeB) {
-    const entry = getGenericBindRuneBonusEntry(runeA, runeB);
+    const bonuses = getGenericBindRuneBonuses(runeA, runeB);
     return {
         type: 'generic',
         isGeneric: true,
         runes: [runeA, runeB],
-        attribute: entry ? entry.attribute : null,
-        amount: entry ? GAME_CONFIG[entry.bonusKey] : 0,
-        effectText: getGenericBindRuneEffectText(entry)
+        bonuses: bonuses,
+        effectText: getGenericBindRuneEffectText(bonuses)
     };
 }
 
 // Fraction the väsen's generic bindrune adds to `attribute` ('health', 'megin',
 // 'strength', 'wisdom', 'defense' or 'durability'); 0 when it has no generic
-// bindrune or the bindrune raises something else. Kept light (no object
+// bindrune or neither rune raises that attribute. Kept light (no object
 // building) because attribute calculation calls it often.
 function getGenericBindRuneBonus(vasen, attribute) {
     if (!vasen || !vasen.runes) return 0;
@@ -780,8 +815,10 @@ function getGenericBindRuneBonus(vasen, attribute) {
     if (equipped.length < 2) return 0;
     const [runeA, runeB] = equipped;
     if (BIND_RUNES.some(br => br.runes.includes(runeA) && br.runes.includes(runeB))) return 0;
-    const entry = getGenericBindRuneBonusEntry(runeA, runeB);
-    return entry && entry.attribute === attribute ? GAME_CONFIG[entry.bonusKey] : 0;
+    let bonus = 0;
+    if (getRuneGenericAttribute(runeA) === attribute) bonus += getGenericBindRuneAttributeBonus(attribute);
+    if (getRuneGenericAttribute(runeB) === attribute) bonus += getGenericBindRuneAttributeBonus(attribute);
+    return bonus;
 }
 
 // Effect texts shared by bindrunes that have the same effect

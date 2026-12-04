@@ -894,35 +894,25 @@ UIController.prototype.showRunesInfoModal = function() {
 
     const discoveredBindRunes = BIND_RUNES.filter(br => this.isInfoUnlocked(gameState.isBindRuneDiscovered(br)));
 
-    // Any other pair: the bonus follows the ätt of each rune. Lists each ätt's
-    // runes, then the bonus of every ätt combination.
+    // Any other pair: each rune adds the bonus of the attribute it is tied to.
+    // Lists, per attribute, its bonus and the runes tied to it.
     const genericDiscovered = this.isInfoUnlocked(gameState.collectedRunes.size >= 2);
-    const aettirHtml = RUNE_AETT_LIST.map(key => {
-        const aett = RUNE_AETTIR[key];
-        const members = aett.runes.map(id => `${RUNES[id].symbol} ${RUNES[id].name}`).join(', ');
+    const genericAttributesHtml = GENERIC_BIND_RUNE_ATTRIBUTES.map(attribute => {
+        const members = RUNE_LIST
+            .filter(id => getRuneGenericAttribute(id) === attribute)
+            .map(id => `${RUNES[id].symbol} ${RUNES[id].name}`)
+            .join(', ');
+        const name = attribute.charAt(0).toUpperCase() + attribute.slice(1);
         return `
             <div class="lore-info-bindrune-item">
-                <div class="lore-info-bindrune-header">${aett.name}</div>
+                <div class="lore-info-bindrune-header">${name} +${formatGenericBindRunePercent(getGenericBindRuneAttributeBonus(attribute))}% per rune</div>
                 <div class="lore-info-bindrune-desc">${members}</div>
             </div>
         `;
     }).join('');
-    const aettBonusesHtml = GENERIC_BIND_RUNE_BONUSES.map(entry => {
-        const [a, b] = entry.aettir;
-        const header = a === b
-            ? `Any other pair within ${RUNE_AETTIR[a].name}`
-            : `Any other pair from ${RUNE_AETTIR[a].name} and ${RUNE_AETTIR[b].name}`;
-        return `
-            <div class="lore-info-bindrune-item">
-                <div class="lore-info-bindrune-header">${header}</div>
-                <div class="lore-info-bindrune-desc">${getGenericBindRuneEffectText(entry)}</div>
-            </div>
-        `;
-    }).join('');
     const genericHtml = genericDiscovered ? `
-        <p class="lore-info-description">Two runes without a bindrune of their own still form one. Its bonus depends on the ätt (family of eight runes) each rune belongs to.</p>
-        ${aettirHtml}
-        ${aettBonusesHtml}
+        <p class="lore-info-description">Two runes without a bindrune of their own still form one. Each rune adds half a bonus to the attribute it is tied to (elemental runes to their element's attribute): two runes tied to the same attribute give the full bonus, two different ones give half of each.</p>
+        ${genericAttributesHtml}
     ` : '';
 
     const bindRunesHtml = genericHtml + discoveredBindRunes.map(br => `

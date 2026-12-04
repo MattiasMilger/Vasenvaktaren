@@ -96,8 +96,8 @@ class VasenInstance {
             base -= this.temperament.modifier;
         }
 
-        // Generic bindrune: some ätt pairs raise one attribute by a small
-        // percentage (health is handled in calculateMaxHealth instead)
+        // Generic bindrune: each rune raises the attribute it is tied to by a
+        // small percentage (health is handled in calculateMaxHealth instead)
         if (attrName !== 'health') {
             const bindRuneBonus = getGenericBindRuneBonus(this, attrName);
             if (bindRuneBonus > 0) {
@@ -117,8 +117,8 @@ class VasenInstance {
     }
     
     // Calculate max health: the health attribute, plus the generic bindrune's bonus
-    // when the väsen's two runes have no bindrune of their own and their ätter
-    // give health
+    // when the väsen's two runes have no bindrune of their own and either rune
+    // is tied to health
     calculateMaxHealth() {
         let health = this.calculateAttribute('health');
         const bindRuneBonus = getGenericBindRuneBonus(this, 'health');
@@ -174,8 +174,8 @@ class VasenInstance {
         // relevant for enemies in Endless Tower, whose level has no cap.
         megin = Math.min(megin, GAME_CONFIG.MAX_MEGIN_CAP);
         
-        // Rune bonuses add together: Uruz, and the generic bindrune when its
-        // ätter give Megin
+        // Rune bonuses add together: Uruz, and the generic bindrune when either
+        // rune is tied to Megin
         let runeBonus = getGenericBindRuneBonus(this, 'megin');
         if (this.hasRune('URUZ')) {
             runeBonus += GAME_CONFIG.RUNE_URUZ_MEGIN_BONUS;

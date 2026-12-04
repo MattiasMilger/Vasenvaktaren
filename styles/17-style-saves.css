@@ -711,10 +711,14 @@
     color: var(--text-secondary);
 }
 
-/* Every rule on: Ragnarök. The panel glows (static, no animation). */
+/* Every rule on: Ragnarök. The panel glows, with a single "oomph" as the
+   last rule goes on (the panel flares and the name and meter punch out once). */
 .ragnarok-panel.is-ragnarok {
     border-color: var(--tier-3);
     box-shadow: 0 0 16px rgba(242, 161, 68, 0.35), inset 0 -24px 34px -20px rgba(210, 122, 106, 0.28);
+    /* modalSlideIn stays listed so it counts as the same (finished) entry
+       animation; dropping it would replay the fade-in when a rule turns off */
+    animation: modalSlideIn 0.25s ease, ragnarokPanelFlare 0.6s ease-out;
 }
 
 .ragnarok-panel.is-ragnarok .ragnarok-tier-name {
@@ -722,6 +726,11 @@
     text-transform: uppercase;
     letter-spacing: 0.12em;
     text-shadow: 0 0 10px var(--tier-3-glow), 0 0 22px rgba(210, 122, 106, 0.4);
+    animation: ragnarokOomph 0.55s ease-out;
+}
+
+.ragnarok-panel.is-ragnarok .ragnarok-meter {
+    animation: ragnarokMeterThump 0.55s ease-out;
 }
 
 .ragnarok-panel.is-ragnarok .ragnarok-meter-fill {
@@ -730,28 +739,6 @@
 
 .ragnarok-panel.is-ragnarok .ragnarok-tier-line {
     color: var(--text-primary);
-}
-
-/* Every rule on: still Ragnarök, with a single "oomph" as the last rule
-   goes on (the name and meter punch out once) and a little more glow. */
-.ragnarok-panel.is-overflowing {
-    box-shadow: 0 0 24px rgba(242, 161, 68, 0.5), inset 0 -30px 38px -20px rgba(210, 122, 106, 0.38);
-    /* modalSlideIn stays listed so it counts as the same (finished) entry
-       animation; dropping it would replay the fade-in when a rule turns off */
-    animation: modalSlideIn 0.25s ease, ragnarokPanelFlare 0.6s ease-out;
-}
-
-.ragnarok-panel.is-overflowing .ragnarok-tier-name {
-    text-shadow: 0 0 14px var(--tier-3-glow), 0 0 30px rgba(242, 161, 68, 0.5);
-    animation: ragnarokOomph 0.55s ease-out;
-}
-
-.ragnarok-panel.is-overflowing .ragnarok-meter {
-    animation: ragnarokMeterThump 0.55s ease-out;
-}
-
-.ragnarok-panel.is-overflowing .ragnarok-meter-fill {
-    box-shadow: 0 0 14px rgba(242, 161, 68, 0.6);
 }
 
 /* Any other change of rules, up or down: a lesser version of the same bump */
@@ -790,7 +777,7 @@
            box-shadow: 0 0 44px rgba(242, 161, 68, 0.85), inset 0 -44px 50px -20px rgba(242, 161, 68, 0.55); }
     45%  { transform: translateY(-1px); }
     100% { transform: translateY(0);
-           box-shadow: 0 0 24px rgba(242, 161, 68, 0.5), inset 0 -30px 38px -20px rgba(210, 122, 106, 0.38); }
+           box-shadow: 0 0 16px rgba(242, 161, 68, 0.35), inset 0 -24px 34px -20px rgba(210, 122, 106, 0.28); }
 }
 
 @keyframes ragnarokMeterThump {

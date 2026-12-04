@@ -301,12 +301,11 @@ UIController.prototype.renderNewJourney = function(replacing, onBegin, onBack, i
 };
 
 // The difficulty meter: fills with the hidden points, names the tier, and
-// burns from Ragnarök up. With every rule on it gives a single "oomph" and
-// glows a little more (still the Ragnarök tier).
+// burns once every rule is on (Ragnarök), with a single "oomph" as the last
+// rule goes on.
 UIController.prototype.renderRagnarokMeter = function(modes) {
     const fraction = getRagnarokFill(modes);
     const tier = getRagnarokTier(modes);
-    const overflowing = !!tier && isRagnarokOverflowing(modes);
 
     const fill = document.getElementById('ragnarok-meter-fill');
     fill.style.width = `${fraction * 100}%`;
@@ -319,16 +318,16 @@ UIController.prototype.renderRagnarokMeter = function(modes) {
     const panel = document.getElementById('ragnarok-panel');
     panel.classList.remove(...RAGNAROK_TIERS.map(t => `tier-${t.level}`));
     if (tier) panel.classList.add(`tier-${tier.level}`);
-    panel.classList.toggle('is-ragnarok', !!tier && tier.level === RAGNAROK_TIERS.length);
-    panel.classList.toggle('is-overflowing', overflowing);
+    const isRagnarok = !!tier && tier.level === RAGNAROK_TIERS.length;
+    panel.classList.toggle('is-ragnarok', isRagnarok);
 
     // A small bump whenever the rules change, up or down (not on the first
-    // render). Reaching every rule has its own, bigger bump in the stylesheet.
+    // render). Reaching Ragnarök has its own, bigger bump in the stylesheet.
     const points = String(getRagnarokPoints(modes));
     const changed = panel.dataset.points !== undefined && panel.dataset.points !== points;
     panel.dataset.points = points;
     panel.classList.remove('tier-bump');
-    if (changed && !overflowing) {
+    if (changed && !isRagnarok) {
         void panel.offsetWidth; // restart the animation when changing quickly
         panel.classList.add('tier-bump');
     }

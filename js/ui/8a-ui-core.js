@@ -90,7 +90,6 @@ const UI_ICONS = {
     // permadeath  - a skull: fallen väsen are dead for good
     // weakHealing - a cracked heart: healing outside combat is halved
     // lostRunes   - a broken rune stave: knocked-out väsen lose their runes
-    // More Fights uses the crossed swords ('swords')
     // ragnarok    - the flames of Surtr: the difficulty badge
     permadeath:  '<path d="m12.5 17-.5-1-.5 1h1z"/><path d="M15 22a1 1 0 0 0 1-1v-1a2 2 0 0 0 1.56-3.25 8 8 0 1 0-11.12 0A2 2 0 0 0 8 20v1a1 1 0 0 0 1 1z"/><circle cx="15" cy="12" r="1"/><circle cx="9" cy="12" r="1"/>',
     weakHealing: '<path d="M19 14c1.49-1.46 3-3.21 3-5.5A5.5 5.5 0 0 0 16.5 3c-1.76 0-3 .5-4.5 2-1.5-1.5-2.74-2-4.5-2A5.5 5.5 0 0 0 2 8.5c0 2.3 1.5 4.05 3 5.5l7 7Z"/><path d="m12 13-1-1 2-2-3-3 2-2"/>',
