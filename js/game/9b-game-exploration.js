@@ -168,6 +168,10 @@ Game.prototype.handleCombatEnd = function(result) {
         newVasen.recalculateMaxMegin(); // runes were cleared (in case it had Uruz)
         newVasen.resetCombatState();
 
+        // First of its kind? (celebrated in the Victory dialogue)
+        result.newSpecies = !gameState.tamedSpecies.has(newVasen.speciesName)
+            && !gameState.vasenCollection.some(v => v.speciesName === newVasen.speciesName);
+
         gameState.vasenCollection.push(newVasen);
 
         // Join the party directly if a slot is free

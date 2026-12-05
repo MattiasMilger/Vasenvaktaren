@@ -86,7 +86,7 @@ UIController.prototype.getWelcomeModesHTML = function(modes) {
 // =============================================================================
 
 // Save cards plus New Game / Load from File. Everything about saves lives here.
-// handlers: { onContinue(slot), onExport(slot), onSummary(slot), onDelete(slot), onNewGame(), onLoadFile(text) }
+// handlers: { onContinue(slot), onExport(slot), onSummary(slot), onDelete(slot), onNewGame(), onBackup(), onLoadFile(text) }
 UIController.prototype.renderMainMenu = function(summaries, handlers) {
     const slotsEl = document.getElementById('save-slots');
     const hasSaves = summaries.some(Boolean);
@@ -106,6 +106,10 @@ UIController.prototype.renderMainMenu = function(summaries, handlers) {
     const newGameBtn = document.getElementById('new-game-btn');
     newGameBtn.className = `btn ${hasSaves ? 'btn-secondary' : 'btn-primary'}`;
     newGameBtn.onclick = () => handlers.onNewGame();
+
+    const backupBtn = document.getElementById('menu-backup-btn');
+    backupBtn.hidden = !hasSaves;
+    backupBtn.onclick = () => handlers.onBackup();
 
     const fileInput = document.getElementById('menu-load-file-input');
     document.getElementById('menu-load-file-btn').onclick = () => fileInput.click();

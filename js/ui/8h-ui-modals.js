@@ -30,6 +30,7 @@ function toggleTipMinimized(button) {
 UIController.prototype.showDialogue = function(title, message, buttons = [{ text: 'Confirm', callback: null }], dismissible = true, extraClass = null, icon = null) {
     const modal = document.getElementById('dialogue-modal');
     const titleEl = document.getElementById('dialogue-title');
+    this.clearCelebration();
     titleEl.textContent = title;
     if (icon) titleEl.insertAdjacentHTML('afterbegin', uiIcon(icon, 20));
     document.getElementById('dialogue-message').innerHTML = message;
@@ -426,7 +427,7 @@ UIController.prototype.showKnockoutSwapModal = function(combat, callback) {
             message = '<p>Your party triumphs!</p>';
 
             if (result.tamed) {
-                message += `<p><strong>${this.getDisplayNameHTML(result.tamedVasen)}</strong> has joined you!</p>`;
+                message += `<p><strong>${this.getDisplayNameHTML(result.tamedVasen)}</strong> has joined you!${result.newSpecies ? ' <span class="celebrate-tag">New väsen type</span>' : ''}</p>`;
             }
 
             if (result.expGained && result.expGained.length > 0) {
@@ -435,7 +436,7 @@ UIController.prototype.showKnockoutSwapModal = function(combat, callback) {
                     // nameHTML has the temperament word clickable; name is the plain fallback
                     message += `<p>${exp.nameHTML || exp.name} gained ${exp.amount} experience!`;
                     if (exp.leveledUp) {
-                        message += ` <strong>Level up! Now Lvl ${exp.newLevel}!</strong>`;
+                        message += ` <strong class="level-up-text">Level up! Now Lvl ${exp.newLevel}!</strong>`;
                     }
                     message += '</p>';
                 });
@@ -448,6 +449,7 @@ UIController.prototype.showKnockoutSwapModal = function(combat, callback) {
         if (result.tip) message += this.getTipHTML(result.tip);
 
         this.showDialogue(result.victory ? 'Victory!' : 'Defeat', message, buttons, false, null, 'swords');
+        if (result.victory && result.newSpecies) this.celebrate();
 
         // Countdown timer for the button
         let remainingSeconds = Math.ceil(GAME_CONFIG.COMBAT_RESULT_BUTTON_DELAY / 1000);
@@ -476,3 +478,40 @@ UIController.prototype.showKnockoutSwapModal = function(combat, callback) {
             });
         }, GAME_CONFIG.COMBAT_RESULT_BUTTON_DELAY);
     };
+
+// =============================================================================
+// Celebrations - kept rare and short on purpose: only a new väsen type, a
+// defeated guardian and an achievement get one. A soft gold glow on the open
+// dialogue and a few runes drifting up from its title, once. With reduced
+// motion on, only the glow shows (see 13-style-animations.css).
+// =============================================================================
+const CELEBRATION_RUNES = ['ᚠ', 'ᚢ', 'ᚨ', 'ᚱ', 'ᚷ', 'ᛉ', 'ᛟ'];
+
+UIController.prototype.celebrate = function() {
+    const content = document.querySelector('#dialogue-modal .modal-content');
+    if (!content) return;
+    this.clearCelebration();
+    void content.offsetWidth; // restart the animation if it just ran
+
+    const sparks = document.createElement('div');
+    sparks.className = 'celebrate-runes';
+    sparks.setAttribute('aria-hidden', 'true');
+    CELEBRATION_RUNES.forEach((rune, i) => {
+        const span = document.createElement('span');
+        span.textContent = rune;
+        span.style.left = `${12 + i * 12 + Math.random() * 6}%`;
+        span.style.animationDelay = `${i * 70 + Math.random() * 120}ms`;
+        sparks.appendChild(span);
+    });
+    content.appendChild(sparks);
+    content.classList.add('celebrating');
+    this.celebrationTimer = setTimeout(() => this.clearCelebration(), 2200);
+};
+
+UIController.prototype.clearCelebration = function() {
+    clearTimeout(this.celebrationTimer);
+    const content = document.querySelector('#dialogue-modal .modal-content');
+    if (!content) return;
+    content.classList.remove('celebrating');
+    content.querySelectorAll('.celebrate-runes').forEach(el => el.remove());
+};

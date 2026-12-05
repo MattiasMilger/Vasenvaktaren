@@ -121,8 +121,8 @@ mark.lore-highlight {
 
 .lore-favorite-btn:hover,
 .lore-favorite-btn.active {
-    color: var(--accent-warning);
-    border-color: var(--accent-warning);
+    color: var(--color-progress);
+    border-color: var(--color-progress);
 }
 
 /* =============================================================================
@@ -288,7 +288,7 @@ mark.lore-highlight {
     font-size: 0.8em;
     line-height: 1;
     font-weight: normal;
-    color: var(--accent-warning);
+    color: var(--color-progress);
     animation: lore-unread-twinkle 2.4s ease-in-out infinite;
 }
 

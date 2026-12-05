@@ -279,7 +279,7 @@
 }
 
 .starter-skill-lvl {
-    color: var(--accent-warning);
+    color: var(--color-progress);
 }
 
 .starter-skill-body .skill-attributes {

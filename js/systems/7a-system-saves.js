@@ -287,6 +287,120 @@ const SaveSlots = {
     }
 };
 
+// =============================================================================
+// Full backups - every save slot, the run registry and the browser-wide
+// settings in one file, e.g. to move the whole game to another browser.
+// Load from File tells a backup from a single save by its `format` field.
+// =============================================================================
+const BACKUP_FORMAT = 'vasenvaktaren-backup';
+const BACKUP_SETTING_KEYS = [
+    'disableBeginnerTutorial', 'unlockAllInfo', 'runeSortOrder', 'vasenSortBy',
+    'combatCardsMinimized', 'combatLogCollapsed'
+];
+
+const GameBackup = {
+    build() {
+        const settings = {};
+        BACKUP_SETTING_KEYS.forEach(key => {
+            try {
+                const value = localStorage.getItem(key);
+                if (value !== null) settings[key] = value;
+            } catch (e) { /* ignore */ }
+        });
+        return {
+            format: BACKUP_FORMAT,
+            version: 1,
+            createdAt: Date.now(),
+            activeSlot: SaveSlots.getActive(),
+            slots: Array.from({ length: SaveSlots.count }, (_, i) => SaveSlots.read(i)),
+            runs: RunRegistry.readAll(),
+            settings
+        };
+    },
+
+    isBackup(data) {
+        return !!data && data.format === BACKUP_FORMAT && Array.isArray(data.slots);
+    },
+
+    // What restoring would do to each slot: { slot, data, problem }. Slots the
+    // backup has no save for are left as they are. Ragnarök saves are checked
+    // like single save files, against this browser's run registry merged with
+    // the backup's, so a backup can't bring back a save that has since fallen
+    // or roll one back to older progress.
+    plan(backup) {
+        const runs = this.mergeRuns(RunRegistry.readAll(), backup.runs);
+        const plan = [];
+        for (let slot = 0; slot < SaveSlots.count; slot++) {
+            const data = backup.slots[slot];
+            if (!data || typeof data !== 'object') continue;
+            const loaded = new GameState();
+            loaded.saveSlot = slot;
+            let problem = null;
+            if (!loaded.deserialize(data) || !loaded.gameStarted) {
+                problem = 'unreadable';
+            } else if (data.runId && !data.ended && getActiveModeIds(normalizeModes(data.modes)).length) {
+                const run = runs[data.runId];
+                if (run && run.ended) problem = 'over or deleted since this backup';
+                else if (run && run.counter > (data.saveCounter || 0)) problem = 'played further since this backup';
+            }
+            plan.push({ slot, data, problem });
+        }
+        return plan;
+    },
+
+    mergeRuns(local, incoming) {
+        const merged = Object.assign({}, local);
+        Object.entries(incoming && typeof incoming === 'object' ? incoming : {}).forEach(([id, run]) => {
+            if (!run || typeof run !== 'object') return;
+            const mine = merged[id] || { counter: 0, ended: false };
+            merged[id] = {
+                counter: Math.max(mine.counter || 0, run.counter || 0),
+                ended: !!(mine.ended || run.ended)
+            };
+        });
+        return merged;
+    },
+
+    // Write the planned saves. A Ragnarök save kept in a slot the backup does
+    // not fill is removed if the backup puts the same save in another slot.
+    // Returns the number of saves restored.
+    restore(backup, plan) {
+        const accepted = plan.filter(p => !p.problem);
+        const touched = new Set(accepted.map(p => p.slot));
+        const runIds = new Set(accepted.map(p => p.data.runId).filter(Boolean));
+        for (let slot = 0; slot < SaveSlots.count; slot++) {
+            if (touched.has(slot)) continue;
+            const kept = SaveSlots.read(slot);
+            if (kept && kept.runId && runIds.has(kept.runId)) SaveSlots.remove(slot);
+        }
+
+        writeStoredJSON(RUN_REGISTRY_KEY, this.mergeRuns(RunRegistry.readAll(), backup.runs));
+        let restored = 0;
+        accepted.forEach(({ slot, data }) => {
+            const existing = SaveSlots.read(slot);
+            if (existing && !(data.runId && existing.runId === data.runId)) SaveSlots.discard(slot);
+            if (writeStoredJSON(getSaveSlotKey(slot), data)) {
+                restored++;
+                if (data.runId && getActiveModeIds(normalizeModes(data.modes)).length) {
+                    if (data.ended) RunRegistry.markEnded(data.runId);
+                    else RunRegistry.record(data.runId, data.saveCounter || 0);
+                }
+            }
+        });
+
+        const settings = backup.settings && typeof backup.settings === 'object' ? backup.settings : {};
+        BACKUP_SETTING_KEYS.forEach(key => {
+            if (typeof settings[key] === 'string') {
+                try { localStorage.setItem(key, settings[key]); } catch (e) { /* ignore */ }
+            }
+        });
+
+        const active = parseInt(backup.activeSlot, 10);
+        if (touched.has(active)) SaveSlots.setActive(active);
+        return restored;
+    }
+};
+
 // Summary of a save's journey (main menu View, and the Game Over dialogue)
 function buildSaveRecord(data) {
     const collection = data.vasenCollection || [];

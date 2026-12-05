@@ -997,7 +997,7 @@ class GameState {
         if (typeof ui !== 'undefined') {
             Object.keys(achievementNames).forEach(key => {
                 if (!before[key] && this.achievements[key]) {
-                    ui.showMessage(achievementNames[key], 'success');
+                    ui.showMessage(`${uiIcon('trophy', 16)}<span>${achievementNames[key]}</span>`, 'achievement');
                 }
             });
         }

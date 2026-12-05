@@ -342,6 +342,7 @@
                     <button id="menu-settings-btn" class="btn btn-secondary"><i data-ui-icon="settings" data-size="14"></i>Settings</button>
                 </div>
             </div>
+            <button id="menu-backup-btn" type="button" class="menu-backup-link" hidden title="Save every slot and your settings in one file. Load it with Load from File."><i data-ui-icon="download" data-size="12"></i>Back up all saves</button>
             <input type="file" id="menu-load-file-input" accept=".json,.txt,application/json,text/plain" style="display: none;">
         </div>
     </div>
@@ -376,7 +377,7 @@
                     <p id="ragnarok-tier-line" class="ragnarok-tier-line"></p>
                 </div>
                 <p class="journey-lock-note"><i data-ui-icon="lock" data-size="12"></i>Can't be changed once the game has started.</p>
-                <p class="journey-lock-note journey-reload-note"><i data-ui-icon="surrender" data-size="12"></i>Fleeing knocks out the väsen on the field. Closing or reloading the page during a battle abandons it without costing the väsen on the field.</p>
+                <p class="journey-lock-note journey-reload-note"><i data-ui-icon="surrender" data-size="12"></i>Fleeing knocks out the väsen on the field. Closing or reloading the page during a battle abandons it without costing the väsen on the field; your party only loses a little health.</p>
             </div>
             <p id="journey-replace-note" class="journey-replace-note" hidden></p>
             <div class="journey-buttons">
@@ -931,7 +932,7 @@
                         <p><strong>Offer Item</strong><br>Free action. Limited per combat, wild väsen only. Once the desired item is given, no more can be offered.</p>
                         <p><strong>Interrogate</strong><br>Costs a turn. Ask a wild väsen what it desires.</p>
                         <p><strong>Pass</strong><br>Skip your turn.</p>
-                        <p><strong>Flee</strong><br>Retreat and end the combat. The väsen on the field stays behind to cover the retreat and is knocked out, and your party is left at very low health. In Ragnarök Mode that knockout follows the rules (Permadeath, Lost Runes). Closing or reloading the page during a battle abandons it: losses already taken stand, but the reload itself costs nothing more.</p>
+                        <p><strong>Flee</strong><br>Retreat and end the combat. The väsen on the field stays behind to cover the retreat and is knocked out, and your party is left at very low health. In Ragnarök Mode that knockout follows the rules (Permadeath, Lost Runes). Closing or reloading the page during a battle abandons it: losses already taken stand, and each väsen keeps the health it had in the battle, minus 5%.</p>
                         <p><strong>Auto Battle</strong><br>Let your väsen fight on their own. Press again to take back control.</p>
                     </div>
                 </div>

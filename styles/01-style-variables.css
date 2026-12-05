@@ -2,6 +2,26 @@
    01-style-variables.css - CSS Variables
    ============================================================================= */
 
+/* Colour language - what each colour means to the player, everywhere.
+   A new element picks its colour by this meaning, not by how it looks.
+     Gold   (--accent-gold)     The game's own voice: titles, names, the current
+                                selection (active tab, selected zone, lead party
+                                slot), runes, achievements and celebrations
+     Yellow (--color-progress)  Progress and markers: experience, level ups, level
+                                requirements, favourites, unread entries, search
+                                hits. Kept to small markers and short text, never
+                                large areas or titles, so it can't pass for gold
+     Green  (--color-positive,  Good, or go: heal, buff, success, potent hits,
+             --accent-primary,  primary buttons, confirm, tutorial glows, ready
+             --tutorial-color)  to tame, a new record
+     Red    (--accent-danger,   Bad or danger: damage, enemies, weak hits, losing
+             --color-negative-  something (e.g. a save about to be replaced)
+             soft)
+   Element and rarity colours stay inside their own badges and never carry
+   any of these meanings. One deliberate exception: the Lore Book's attribute
+   scale (8j-ui-lore.js) runs red -> yellow -> green for low -> average -> high,
+   where yellow is only the midpoint. */
+
 :root {
     /* Background Colors - darkest to lightest, for layered depth */
     --bg-primary: #16161c;   /* Deepest - page background */
@@ -23,8 +43,9 @@
     --accent-primary: #a2ba92;   /* Muted sage-green - primary buttons, active borders, rune slots */
     --accent-secondary: #7a92ab; /* Steel blue-gray - secondary borders, info tints */
     --accent-danger: #c46c6c;    /* Red - damage text, enemy UI, danger states */
-    --accent-warning: #d4a933;   /* Bright gold - XP gain, level requirements, alerts */
-    --accent-gold: #dfca9c;      /* Warm amber gold - decorative trim, achievement borders */
+    --color-progress: #d4a933;   /* Bright yellow - progress and markers: XP, level ups, level requirements, favourites, unread */
+    --accent-warning: var(--color-progress); /* Old name of --color-progress, kept so nothing breaks; use --color-progress */
+    --accent-gold: #dfca9c;      /* Warm amber gold - the game's voice: titles, names, current selection, runes, achievements */
 
     /* Accent Primary overlays and glow colors */
     --accent-primary-overlay: rgba(143, 166, 126, 0.08);       /* Subtle tint for active/selected states */

@@ -1,5 +1,5 @@
 /* =============================================================================
-   13-style-animations.css - Idle, Attack, Hit and Shake Animations
+   13-style-animations.css - Idle, Attack, Hit, Shake and Celebration Animations
    ============================================================================= */
 
 /* Base container optimization */
@@ -160,4 +160,85 @@
     40% { transform: translateX(7px) rotate(1deg); }
     60% { transform: translateX(-4px) rotate(-0.5deg); }
     80% { transform: translateX(4px) rotate(0.5deg); }
+}
+
+/* =============================================================================
+   CELEBRATIONS - a new väsen type, a guardian's first defeat, an achievement.
+   Deliberately small: one soft gold glow on the dialogue and a few runes
+   drifting up from its title, played once (ui.celebrate() in 8h-ui-modals.js).
+   ============================================================================= */
+.modal-content.celebrating {
+    animation: modalSlideIn 0.3s ease, celebrateGlow 2s ease-out;
+}
+
+@keyframes celebrateGlow {
+    0%   { border-color: var(--border-color); box-shadow: var(--shadow-xl); }
+    25%  { border-color: var(--accent-gold); box-shadow: var(--shadow-xl), 0 0 22px var(--accent-gold-glow); }
+    100% { border-color: var(--border-color); box-shadow: var(--shadow-xl); }
+}
+
+.celebrate-runes {
+    position: absolute;
+    inset: 0 0 auto 0;
+    height: 70px;
+    pointer-events: none;
+    overflow: hidden;
+}
+
+.celebrate-runes span {
+    position: absolute;
+    bottom: 0;
+    font-size: 15px;
+    color: var(--accent-gold);
+    opacity: 0;
+    text-shadow: 0 0 6px var(--accent-gold-glow);
+    animation: celebrateRune 1.6s ease-out forwards;
+}
+
+@keyframes celebrateRune {
+    0%   { opacity: 0; transform: translateY(8px); }
+    25%  { opacity: 0.85; }
+    100% { opacity: 0; transform: translateY(-46px); }
+}
+
+/* "New väsen type" next to a tamed väsen's name */
+.celebrate-tag {
+    display: inline-block;
+    margin-left: 4px;
+    padding: 1px 7px;
+    font-size: var(--font-size-xxs);
+    font-weight: var(--font-weight-semibold);
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+    vertical-align: middle;
+    color: var(--accent-gold);
+    border: 1px solid var(--accent-gold-glow);
+    border-radius: 999px;
+}
+
+/* Level up in the Victory dialogue: plain text in the progress colour (the
+   experience bar's), see the colour language in 01-style-variables.css */
+.level-up-text {
+    color: var(--color-progress);
+}
+
+/* Achievement toast: gold instead of the plain success colour */
+.game-message.achievement {
+    display: flex;
+    align-items: center;
+    gap: var(--spacing-sm);
+    border-color: var(--accent-gold);
+    color: var(--accent-gold);
+    box-shadow: 0 0 14px var(--accent-gold-glow);
+}
+
+/* Reduced motion: keep a still glow, drop the moving runes */
+@media (prefers-reduced-motion: reduce) {
+    .modal-content.celebrating {
+        border-color: var(--accent-gold);
+        box-shadow: var(--shadow-xl), 0 0 18px var(--accent-gold-glow);
+    }
+    .celebrate-runes {
+        display: none;
+    }
 }

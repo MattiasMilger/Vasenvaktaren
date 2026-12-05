@@ -608,7 +608,7 @@ function calculateBaseMeginAtLevel(level) {
 // =============================================================================
 
 const LORE_STAT_COLOR_LOW = '#c46c6c';  // matches --accent-danger
-const LORE_STAT_COLOR_MID = '#d4a933';  // matches --accent-warning
+const LORE_STAT_COLOR_MID = '#d4a933';  // matches --color-progress
 const LORE_STAT_COLOR_HIGH = '#5fa13a'; // matches --color-positive
 
 // Get a species' value for a given attribute at a level. Megin is included

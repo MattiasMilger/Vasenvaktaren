@@ -222,4 +222,5 @@ Game.prototype.handleGuardianCombatEnd = function(result, guardian) {
     gameState.writeSave();
 
     ui.showDialogue('Victory!', message, [{ text: 'Continue', callback: callback }], false, null, 'swords');
+    if (wasFirstClear) ui.celebrate(); // only the first win over each guardian
 };

@@ -14,9 +14,9 @@
 // Reloading the page can't undo a death or a lost rune. When a combat starts
 // in a Ragnarök save it is written down as pending, and every loss is saved
 // the moment it happens. A combat still pending on the next page load is
-// abandoned: losses already taken stand and the party is left at low health,
-// but nobody is lost for the reload itself (closing the browser by accident
-// shouldn't cost a väsen). A rolled wild encounter is kept until it is fought.
+// abandoned: losses already taken stand, and each väsen keeps the health it
+// had at the last turn (saved every turn) minus a small loss. Nobody is lost
+// for the reload itself (closing the browser by accident shouldn't cost a väsen). A rolled wild encounter is kept until it is fought.
 // Normal saves skip all of this and behave exactly as before.
 
 // =============================================================================
@@ -148,8 +148,59 @@ Game.prototype.exportSlot = function(slot) {
 // Save files
 // =============================================================================
 
-// Load from File (main menu): into the first empty slot, or a chosen one
+// Back Up All Saves (main menu): every slot plus settings in one .json file
+Game.prototype.exportBackup = function() {
+    const date = new Date().toISOString().slice(0, 10);
+    ui.downloadTextFile(JSON.stringify(GameBackup.build(), null, 2), `vasenvaktaren-backup-${date}.json`, {
+        description: 'Väsenväktaren backup', mime: 'application/json', ext: '.json', doneMessage: 'All saves backed up to file!'
+    });
+};
+
+// A backup file picked in Load from File: show what it will do, then restore
+Game.prototype.restoreBackupFromMenu = function(backup) {
+    const plan = GameBackup.plan(backup);
+    const ok = plan.filter(p => !p.problem);
+    if (ok.length === 0) {
+        const why = plan.length ? 'None of the saves in this backup can be loaded here.' : 'This backup has no saves in it.';
+        ui.showDialogue('Can\'t Restore Backup', `<p>${why}</p>`, [{ text: 'OK', callback: null }], true, null, 'lock');
+        return;
+    }
+
+    const rows = plan.map(({ slot, data, problem }) => {
+        const current = SaveSlots.read(slot);
+        const replaces = current && !(data.runId && current.runId === data.runId)
+            ? ` <span class="backup-row-note">(replaces ${escapeHTML(current.playerName || 'Väktare')})</span>` : '';
+        const status = problem ? ` <span class="backup-row-skip">skipped: ${problem}</span>` : replaces;
+        return `<li><strong>Slot ${slot + 1}:</strong> ${escapeHTML(data.playerName || 'Väktare')}${data.ended ? ' (fallen)' : ''}${status}</li>`;
+    }).join('');
+    const when = backup.createdAt ? ` from ${formatShortDate(backup.createdAt)}` : '';
+
+    ui.showDialogue(
+        'Restore Backup?',
+        `<p>This loads the backup${when} into your save slots. Slots it has no save for are left as they are.</p>
+         <ul class="backup-restore-list">${rows}</ul>`,
+        [
+            { text: `${uiIcon('upload')}Restore`, class: 'btn-primary', callback: () => {
+                if (gameState) gameState.saveBlocked = true; // this tab must not overwrite the restored saves
+                const restored = GameBackup.restore(backup, plan);
+                ui.setFlashMessage(`Backup restored: ${restored} save${restored === 1 ? '' : 's'} loaded.`);
+                try { sessionStorage.setItem(SHOW_MENU_FLAG, '1'); } catch (e) { /* ignore */ }
+                location.reload();
+            } },
+            { text: 'Cancel', class: 'btn-secondary', callback: null }
+        ],
+        true, null, 'upload'
+    );
+};
+
+// Load from File (main menu): a full backup, or a single save into the first
+// empty slot or a chosen one
 Game.prototype.loadFileFromMenu = function(text) {
+    const parsed = parseSaveText(text);
+    if (GameBackup.isBackup(parsed)) {
+        this.restoreBackupFromMenu(parsed);
+        return;
+    }
     const slot = SaveSlots.firstEmpty();
     if (slot !== null) {
         this.importSaveIntoSlot(text, slot);
@@ -258,8 +309,10 @@ Game.prototype.resumeModesAfterLoad = function() {
 };
 
 // A Ragnarök combat was still going when the page closed: the battle is
-// abandoned. Losses already taken in it stand and the party is left at low
-// health, but the reload itself costs nothing more.
+// abandoned. Losses already taken in it stand. Since a reload is often an
+// accident, the cost is small: each väsen keeps the health it had at the last
+// turn of the battle, minus INTERRUPTED_COMBAT_HEALTH_LOSS of its max health
+// (at least 1 HP; knocked-out väsen wake with 1 HP).
 Game.prototype.resolveInterruptedCombat = function(pending) {
     gameState.pendingCombat = null;
     gameState.pendingEncounter = null;
@@ -275,7 +328,7 @@ Game.prototype.resolveInterruptedCombat = function(pending) {
         this.restorePartyAfterTower(pending.towerStartHealth);
         gameState.updateEndlessTowerRecord(Math.max(0, (pending.floor || 1) - 1), gameState.getActiveParty());
     } else {
-        this.leavePartyAtLowHealth();
+        this.applyInterruptedCombatHealth(pending.health);
     }
 
     if (this.isCollectionGone()) {
@@ -291,7 +344,7 @@ Game.prototype.resolveInterruptedCombat = function(pending) {
     ui.showDialogue(
         'Battle Abandoned',
         `<p>${story}</p>
-         <p>${isTower ? 'The run has ended and your party is back at its health from before the climb.' : 'Your party withdrew, battered and weary, and is left at low health.'}${fallen.length > 0 || lostRunes.length > 0 ? ' What was lost in the fighting cannot be regained.' : ''}</p>
+         <p>${isTower ? 'The run has ended and your party is back at its health from before the climb.' : `Your party slipped away, a little worse for wear: each väsen keeps the health it had in the battle, minus ${Math.round(GAME_CONFIG.INTERRUPTED_COMBAT_HEALTH_LOSS * 100)}%.`}${fallen.length > 0 || lostRunes.length > 0 ? ' What was lost in the fighting cannot be regained.' : ''}</p>
          ${fallen.length > 0 ? ui.getFallenListHTML(fallen) : ''}
          ${lostRunes.length > 0 ? ui.getLostRunesListHTML(lostRunes) : ''}`,
         [{ text: 'Continue', callback: null }],
@@ -299,6 +352,18 @@ Game.prototype.resolveInterruptedCombat = function(pending) {
         null,
         'surrender'
     );
+};
+
+// Party health after an abandoned battle. health: { vasenId: hp } from the
+// last checkpoint; väsen without one keep the health they were saved with.
+Game.prototype.applyInterruptedCombatHealth = function(health) {
+    const checkpoint = health && typeof health === 'object' ? health : {};
+    gameState.party.forEach(v => {
+        if (!v) return;
+        const base = typeof checkpoint[v.id] === 'number' ? checkpoint[v.id] : v.currentHealth;
+        const loss = Math.floor(v.maxHealth * GAME_CONFIG.INTERRUPTED_COMBAT_HEALTH_LOSS);
+        v.currentHealth = Math.max(1, Math.min(v.maxHealth, base - loss));
+    });
 };
 
 // =============================================================================
@@ -319,10 +384,25 @@ Game.prototype.beginModeCombat = function() {
         // Endless Tower: party health before the climb, restored when the run ends
         towerStartHealth: combat.combatType === COMBAT_TYPES.ENDLESS_TOWER ? (this.towerStartHealth || null) : null,
         startedAt: Date.now(),
+        health: this.getPartyHealthSnapshot(),
         fallen: [],
         lostRunes: []
     };
     gameState.writeSave();
+};
+
+// After every turn of a Ragnarök combat: save each väsen's health, so an
+// abandoned battle leaves the party where it stood (see resolveInterruptedCombat)
+Game.prototype.checkpointModeCombat = function() {
+    if (!gameState.hasModes() || !gameState.pendingCombat) return;
+    gameState.pendingCombat.health = this.getPartyHealthSnapshot();
+    gameState.writeSave();
+};
+
+Game.prototype.getPartyHealthSnapshot = function() {
+    const health = {};
+    gameState.party.forEach(v => { if (v) health[v.id] = v.currentHealth; });
+    return health;
 };
 
 // A player väsen was knocked out. With Permadeath it dies; with Lost Runes it

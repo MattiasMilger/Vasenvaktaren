@@ -354,6 +354,11 @@ class Combat {
 
         // Check for combat end
         this.checkCombatEnd();
+
+        // Checkpoint for Ragnarök saves (see Game.checkpointModeCombat)
+        if (!this.isOver && this.onTurnEnd) {
+            this.onTurnEnd();
+        }
         
         // Update UI
         if (this.onUpdate) {

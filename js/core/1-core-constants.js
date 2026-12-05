@@ -102,6 +102,7 @@ const GAME_CONFIG = {
     // HEALING
     // =============================================================================
     POST_COMBAT_HEAL_PERCENT: 0.05,     // % health restored after winning combat
+    INTERRUPTED_COMBAT_HEALTH_LOSS: 0.05, // % of max health lost when a Ragnarök battle is abandoned by closing or reloading the page (from the health each väsen had in the battle)
     ENDLESS_TOWER_HEAL_PERCENT: 0.1,   // % health and Megin restored after winning a floor in Endless Tower
     SACRED_WELL_HEAL_PERCENT: 0.75,     // % health restored at Sacred Well
     CORRECT_ITEM_HEAL_PERCENT: 1,    // % health restored when giving correct taming item
@@ -234,11 +235,11 @@ const GAME_CONFIG = {
     // Generic bindrune: any two runes without a bindrune of their own. Each rune
     // adds the bonus of the attribute it is tied to (RUNE_GENERIC_ATTRIBUTES in
     // 4-core-runes.js). Each rune adds half of a full bonus, so a pair tied to
-    // the same attribute gives the full bonus (5% health/megin, 2% the others)
+    // the same attribute gives the full bonus (5% health/megin, 4% the others)
     // and a mixed pair gives half of each
     RUNE_BIND_GENERIC_HEALTH_BONUS: 0.025,            // +% max health, per rune tied to health
     RUNE_BIND_GENERIC_MEGIN_BONUS: 0.025,             // +% max megin, per rune tied to megin
-    RUNE_BIND_GENERIC_ATTRIBUTE_BONUS: 0.01,          // +% strength, wisdom, defense or durability, per rune tied to it
+    RUNE_BIND_GENERIC_ATTRIBUTE_BONUS: 0.02,          // +% strength, wisdom, defense or durability, per rune tied to it
 
     // =============================================================================
     // ENEMY AI CONFIGURATION

@@ -812,7 +812,7 @@
     font-size: var(--font-size-sm);
     color: var(--text-primary);
     background: var(--bg-tertiary);
-    border: 1px solid color-mix(in srgb, var(--accent-warning) 60%, transparent);
+    border: 1px solid color-mix(in srgb, var(--color-negative-soft) 60%, transparent); /* losing a save: red, see the colour language */
     border-radius: var(--border-radius);
 }
 
@@ -1109,4 +1109,52 @@
         flex: 1;
         margin: 0;
     }
+}
+
+/* =============================================================================
+   FULL BACKUP - a quiet link under the menu buttons, and the restore preview
+   ============================================================================= */
+.menu-backup-link {
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    margin-top: var(--spacing-md);
+    padding: 2px 4px;
+    background: none;
+    border: none;
+    font: inherit;
+    font-size: var(--font-size-xs);
+    color: var(--text-muted);
+    cursor: pointer;
+    text-decoration: underline;
+    text-decoration-color: transparent;
+    text-underline-offset: 3px;
+    transition: color var(--transition-base), text-decoration-color var(--transition-base);
+}
+
+.menu-backup-link:hover,
+.menu-backup-link:focus-visible {
+    color: var(--accent-gold);
+    text-decoration-color: currentColor;
+}
+
+.menu-backup-link[hidden] {
+    display: none;
+}
+
+.backup-restore-list {
+    margin: var(--spacing-sm) 0 0;
+    padding-left: var(--spacing-lg);
+    text-align: left;
+    line-height: 1.6;
+}
+
+.backup-row-note {
+    color: var(--text-muted);
+    font-size: var(--font-size-sm);
+}
+
+.backup-row-skip {
+    color: var(--accent-danger);
+    font-size: var(--font-size-sm);
 }

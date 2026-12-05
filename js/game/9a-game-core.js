@@ -82,6 +82,7 @@ class Game {
             onExport: slot => this.exportSlot(slot),
             onSummary: slot => this.showSlotSummary(slot),
             onDelete: slot => this.confirmDeleteSlot(slot),
+            onBackup: () => this.exportBackup(),
             onLoadFile: file => this.loadFileFromMenu(file)
         });
     }
@@ -275,6 +276,7 @@ class Game {
         // Ragnarök rules run first; Permadeath may end the save instead
         // of the combat type's normal ending (see 9g-game-modes.js)
         combat.onPlayerKnockout = (vasen, killer) => this.handleModeKnockout(vasen, killer);
+        combat.onTurnEnd = () => this.checkpointModeCombat();
         combat.onEnd = (result) => {
             if (this.applyModeRulesOnCombatEnd(result)) return;
             onEnd(result);

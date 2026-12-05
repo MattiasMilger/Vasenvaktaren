@@ -262,15 +262,15 @@
 .vasen-favorite-btn:hover,
 .details-favorite-btn:hover,
 .favorite-toggle:hover {
-    color: var(--accent-warning);
-    border-color: var(--accent-warning);
+    color: var(--color-progress);
+    border-color: var(--color-progress);
 }
 
 .vasen-favorite-btn.active,
 .details-favorite-btn.active,
 .favorite-toggle.active {
-    color: var(--accent-warning);
-    border-color: var(--accent-warning);
+    color: var(--color-progress);
+    border-color: var(--color-progress);
 }
 
 /* Details name row with favorite button */
@@ -282,7 +282,7 @@
 
 /* Swap menu favorite star */
 .swap-favorite-star {
-    color: var(--accent-warning);
+    color: var(--color-progress);
     font-size: var(--font-size-lg);
     margin-right: var(--spacing-xs);
 }
@@ -644,7 +644,7 @@
 
 .exp-fill {
     height: 100%;
-    background: var(--accent-warning);
+    background: var(--color-progress);
     transition: width 0.3s;
 }
 
@@ -655,7 +655,7 @@
 
 .max-level-badge {
     font-size: var(--font-size-xs);
-    color: var(--accent-warning);
+    color: var(--color-progress);
 }
 
 /* Resource Bars (built on combat-bar styling) */
@@ -817,7 +817,7 @@
     display: block;
     margin-top: var(--spacing-xs);
     font-size: var(--font-size-xs);
-    color: var(--accent-warning);
+    color: var(--color-progress);
 }
 
 /* Details Actions */
@@ -1121,7 +1121,7 @@
     position: absolute;
     top: var(--spacing-xs);
     right: var(--spacing-xs);
-    color: var(--accent-warning);
+    color: var(--color-progress);
     font-size: var(--font-size-lg);
 }
 

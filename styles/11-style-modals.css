@@ -617,8 +617,8 @@
 
 .guide-favorite-btn:hover,
 .guide-favorite-btn.active {
-    color: var(--accent-warning);
-    border-color: var(--accent-warning);
+    color: var(--color-progress);
+    border-color: var(--color-progress);
 }
 
 /* Swap Modal */

@@ -922,21 +922,6 @@
     box-shadow: var(--shadow-sm);
 }
 
-/* Pulse animation for important notifications */
-@keyframes pulse {
-    0%, 100% {
-        opacity: 1;
-    }
-    50% {
-        opacity: 0.7;
-    }
-}
-
-.combat-log-entry.levelup,
-.combat-log-entry.tame {
-    animation: fadeInUp 0.3s ease, pulse 2s ease infinite;
-}
-
 /* Subtle hover glow for badges */
 .element-badge:hover,
 .rarity-badge:hover,
