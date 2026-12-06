@@ -1337,6 +1337,7 @@ class GameState {
         this.itemCounter = 0;
         this.runeCounter = 0;
         this.sacredWellCounter = 0;
+        this.lastEncounterType = null;
 
         // Reset same-väsen pity counter
         this.lastVasenSpecies = null;

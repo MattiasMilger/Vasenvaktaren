@@ -360,7 +360,14 @@ Game.prototype.getAutoBattleAction = function() {
 
     // Map AI action back to a player action
     if (aiAction.type === 'skill') {
-        return { type: 'skill', skillName: aiAction.skill };
+        const playerAction = { type: 'skill', skillName: aiAction.skill };
+        // Keep the ally the AI chose for ally-targeted skills (in the mirrored
+        // view the AI's "enemy team" is the player's team)
+        if (aiAction.selectedAllyTarget) {
+            const allyIndex = combat.playerTeam.indexOf(aiAction.selectedAllyTarget);
+            if (allyIndex !== -1) playerAction.targetAllyIndex = allyIndex;
+        }
+        return playerAction;
     } else if (aiAction.type === 'swap') {
         const targetIndex = combat.playerTeam.indexOf(aiAction.target);
         if (targetIndex !== -1) {

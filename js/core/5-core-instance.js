@@ -15,6 +15,7 @@ const ONCE_PER_COMBAT_FLAGS = [
     // Family passives
     'andePassiveTriggered',
     'drakePassiveTriggered',
+    'jattePassiveTriggered',
     'odjurPassiveTriggered',
     'raPassiveTriggered',
     'trollPassiveTriggered',
