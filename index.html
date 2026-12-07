@@ -4,7 +4,7 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Väsenväktaren</title>
-    <link rel="icon" type="image/svg+xml" href="assets/favicon.svg?v=2">
+    <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Crect width='24' height='24' rx='5' fill='%2316161c'/%3E%3Cg fill='none' stroke='%23dfca9c' stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M5 3c0 4 1 6 3 7'/%3E%3Cpath d='M19 3c0 4-1 6-3 7'/%3E%3Cpath d='M8 10h8l1 5-5 6-5-6z'/%3E%3Cpath d='M10 14h.01'/%3E%3Cpath d='M14 14h.01'/%3E%3C/g%3E%3C/svg%3E">
     <link rel="stylesheet" href="styles/style-main.css">
     <style>
         /* Prevent flash on page load - hide all screens until JS initializes */
@@ -729,61 +729,69 @@
     <div class="modal-content modal-settings">
         <h3 class="modal-title"><i data-ui-icon="settings" data-size="20"></i>Settings</h3>
 
-        <!-- Gameplay toggles (stored in the browser, shared by every save; the
-             window looks the same from the main menu and in-game) -->
+        <!-- Gameplay and audio settings (stored in the browser, shared by every
+             save; the window looks the same from the main menu and in-game).
+             One list: every toggle in the same left column, name and
+             description to its right (11-style-modals.css) -->
         <div class="settings-section">
             <p class="settings-note">These settings apply to all saves.</p>
-            <label class="toggle-switch-row" for="disable-tips-toggle">
-                <span class="toggle-switch">
-                    <input type="checkbox" id="disable-tips-toggle">
-                    <span class="toggle-switch-slider"></span>
-                </span>
-                <span class="toggle-switch-label-text">Disable Tutorial</span>
-            </label>
-            <p class="settings-note">Hides tips and tutorial glows.</p>
-
-            <label class="toggle-switch-row" for="unlock-all-info-toggle">
-                <span class="toggle-switch">
-                    <input type="checkbox" id="unlock-all-info-toggle">
-                    <span class="toggle-switch-slider"></span>
-                </span>
-                <span class="toggle-switch-label-text">Lorebook Info Unlock</span>
-            </label>
-            <p class="settings-note">Shows all Lore Book details.</p>
-
-            <label class="toggle-switch-row" for="quick-explore-toggle">
-                <span class="toggle-switch">
-                    <input type="checkbox" id="quick-explore-toggle">
-                    <span class="toggle-switch-slider"></span>
-                </span>
-                <span class="toggle-switch-label-text">Quick Explore</span>
-            </label>
-            <p class="settings-note">Skips the walk through the zone when exploring.</p>
-
-            <!-- Audio: toggle, name, volume slider and value on one row each,
-                 lined up in a grid (11-style-modals.css) -->
-            <div class="audio-settings">
-                <label class="toggle-switch-row" for="sound-toggle">
+            <div class="settings-list">
+                <label class="setting-row" for="disable-tips-toggle">
                     <span class="toggle-switch">
-                        <input type="checkbox" id="sound-toggle">
+                        <input type="checkbox" id="disable-tips-toggle">
                         <span class="toggle-switch-slider"></span>
                     </span>
-                    <span class="toggle-switch-label-text">Sound Effects</span>
+                    <span class="setting-text">
+                        <span class="toggle-switch-label-text">Disable Tutorial</span>
+                        <span class="setting-desc">Hides tips and tutorial glows.</span>
+                    </span>
                 </label>
-                <input type="range" id="sound-volume" min="0" max="100" step="5" aria-label="Sound effects volume">
-                <span class="volume-value" id="sound-volume-value"></span>
-
-                <label class="toggle-switch-row" for="music-toggle">
+                <label class="setting-row" for="unlock-all-info-toggle">
                     <span class="toggle-switch">
-                        <input type="checkbox" id="music-toggle">
+                        <input type="checkbox" id="unlock-all-info-toggle">
                         <span class="toggle-switch-slider"></span>
                     </span>
-                    <span class="toggle-switch-label-text">Music</span>
+                    <span class="setting-text">
+                        <span class="toggle-switch-label-text">Lorebook Info Unlock</span>
+                        <span class="setting-desc">Shows all Lore Book details.</span>
+                    </span>
                 </label>
-                <input type="range" id="music-volume" min="0" max="100" step="5" aria-label="Music volume">
-                <span class="volume-value" id="music-volume-value"></span>
+                <label class="setting-row" for="quick-explore-toggle">
+                    <span class="toggle-switch">
+                        <input type="checkbox" id="quick-explore-toggle">
+                        <span class="toggle-switch-slider"></span>
+                    </span>
+                    <span class="setting-text">
+                        <span class="toggle-switch-label-text">Quick Explore</span>
+                        <span class="setting-desc">Skips the walk through the zone when exploring.</span>
+                    </span>
+                </label>
+                <div class="setting-row setting-row-audio">
+                    <div class="setting-audio-row">
+                        <label class="setting-audio-toggle" for="sound-toggle">
+                            <span class="toggle-switch">
+                                <input type="checkbox" id="sound-toggle">
+                                <span class="toggle-switch-slider"></span>
+                            </span>
+                            <span class="toggle-switch-label-text">Sound Effects</span>
+                        </label>
+                        <input type="range" id="sound-volume" min="0" max="100" step="5" aria-label="Sound effects volume">
+                        <span class="volume-value" id="sound-volume-value"></span>
+                    </div>
+                    <div class="setting-audio-row">
+                        <label class="setting-audio-toggle" for="music-toggle">
+                            <span class="toggle-switch">
+                                <input type="checkbox" id="music-toggle">
+                                <span class="toggle-switch-slider"></span>
+                            </span>
+                            <span class="toggle-switch-label-text">Music</span>
+                        </label>
+                        <input type="range" id="music-volume" min="0" max="100" step="5" aria-label="Music volume">
+                        <span class="volume-value" id="music-volume-value"></span>
+                    </div>
+                    <span class="setting-desc">Sounds for buttons and combat, and soft drums and drones as music.</span>
+                </div>
             </div>
-            <p class="settings-note">Sounds for buttons and combat, and soft drums and drones as music.</p>
         </div>
 
         <!-- Main Menu: saves and reloads to the main menu (on the main menu

@@ -344,32 +344,82 @@
 }
 
 /* =============================================================================
-   AUDIO SETTINGS - Sound Effects and Music: toggle + name | volume | value,
-   one row each, columns lined up
+   SETTINGS LIST - one bordered panel, one row per setting. Every toggle sits
+   in the same left column with its name and description stacked to the right.
+   The audio row holds Sound Effects and Music: toggle + name | volume | value.
    ============================================================================= */
-.audio-settings {
+.settings-list {
+    display: flex;
+    flex-direction: column;
+    text-align: left;
+    background: var(--bg-tertiary);
+    border: 1px solid var(--border-color);
+    border-radius: var(--border-radius);
+    overflow: hidden;
+}
+
+.setting-row {
+    display: flex;
+    align-items: flex-start;
+    gap: var(--spacing-md);
+    padding: var(--spacing-sm) var(--spacing-md);
+    cursor: pointer;
+    user-select: none;
+}
+
+.setting-row + .setting-row {
+    border-top: 1px solid var(--border-color);
+}
+
+label.setting-row:hover {
+    background: var(--bg-card);
+}
+
+.setting-text {
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+    min-width: 0;
+}
+
+.setting-desc {
+    font-size: var(--font-size-xs);
+    color: var(--text-muted);
+    line-height: 1.35;
+}
+
+/* Audio: two control rows, then one shared description */
+.setting-row-audio {
+    flex-direction: column;
+    align-items: stretch;
+    gap: var(--spacing-sm);
+    cursor: default;
+}
+
+.setting-audio-row {
     display: grid;
-    grid-template-columns: max-content minmax(70px, 140px) 2.5em;
+    grid-template-columns: 8.5em 1fr 2.75em;
     align-items: center;
-    justify-content: center;
-    column-gap: var(--spacing-md);
-    row-gap: var(--spacing-sm);
-    margin-bottom: var(--spacing-xs);
+    column-gap: var(--spacing-sm);
 }
 
-.modal-settings .audio-settings .toggle-switch-row {
-    justify-content: flex-start;
-    margin-bottom: 0;
+.setting-audio-toggle {
+    display: flex;
+    align-items: center;
+    gap: var(--spacing-md);
+    cursor: pointer;
+    white-space: nowrap;
 }
 
-.audio-settings input[type="range"] {
+.setting-audio-row input[type="range"] {
     width: 100%;
+    min-width: 0;
     margin: 0;
     accent-color: var(--accent-primary);
     cursor: pointer;
 }
 
-.audio-settings input[type="range"]:disabled {
+.setting-audio-row input[type="range"]:disabled {
     opacity: 0.4;
     cursor: default;
 }
