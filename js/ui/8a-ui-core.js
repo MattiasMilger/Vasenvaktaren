@@ -322,6 +322,15 @@ if (unlockAllInfoToggle) {
     });
 }
 
+// Sound Effects toggle (0-core-audio.js)
+const soundToggle = document.getElementById('sound-toggle');
+if (soundToggle) {
+    soundToggle.checked = Sound.isEnabled();
+    soundToggle.addEventListener('change', () => {
+        Sound.setEnabled(soundToggle.checked);
+    });
+}
+
 // Quick Explore toggle (skips the explore walk, 8l-ui-explore.js)
 const quickExploreToggle = document.getElementById('quick-explore-toggle');
 if (quickExploreToggle) {

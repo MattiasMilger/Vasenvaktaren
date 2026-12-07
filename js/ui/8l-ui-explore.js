@@ -16,6 +16,12 @@ const EXPLORE_JOURNEY_WALK_MS = 1000;   // walking through the zone
 const EXPLORE_JOURNEY_REVEAL_MS = 600;  // stopped, reacting to the find
 const EXPLORE_JOURNEY_REDUCED_MS = 350; // whole scene with reduced motion
 
+// Repeat explores (pressing Next on a find, or exploring again shortly after
+// the last walk ended) get a much shorter scene, so streaks of finds stay quick
+const EXPLORE_JOURNEY_REPEAT_WALK_MS = 350;
+const EXPLORE_JOURNEY_REPEAT_REVEAL_MS = 350;
+const EXPLORE_JOURNEY_REPEAT_WINDOW_MS = 8000;
+
 // Walking captions; {zone} becomes the zone's name
 const EXPLORE_JOURNEY_LINES = [
     'Wandering through {zone}…',
@@ -45,9 +51,11 @@ UIController.prototype.isExploreJourneyActive = function() {
     return !!this.exploreJourney;
 };
 
-// Play the scene for an explore result, then call onDone (once)
-UIController.prototype.playExploreJourney = function(result, onDone) {
+// Play the scene for an explore result, then call onDone (once).
+// options.repeat (or exploring again soon after the last scene) plays it shorter.
+UIController.prototype.playExploreJourney = function(result, options, onDone) {
     if (this.isQuickExploreEnabled() || !result) {
+        if (result) Sound.play(FIND_SOUNDS[result.type]);
         onDone();
         return;
     }
@@ -63,7 +71,11 @@ UIController.prototype.playExploreJourney = function(result, onDone) {
     overlay.className = 'explore-journey' + (reducedMotion ? ' reduced-motion' : '');
     overlay.setAttribute('role', 'status');
     overlay.setAttribute('aria-live', 'polite');
-    overlay.style.setProperty('--journey-walk-ms', `${EXPLORE_JOURNEY_WALK_MS}ms`);
+    const isRepeat = !!options.repeat ||
+        (Date.now() - (this.lastExploreJourneyEnd || 0) < EXPLORE_JOURNEY_REPEAT_WINDOW_MS);
+    const walkMs = isRepeat ? EXPLORE_JOURNEY_REPEAT_WALK_MS : EXPLORE_JOURNEY_WALK_MS;
+    const revealMs = isRepeat ? EXPLORE_JOURNEY_REPEAT_REVEAL_MS : EXPLORE_JOURNEY_REVEAL_MS;
+    overlay.style.setProperty('--journey-walk-ms', `${walkMs}ms`);
     overlay.innerHTML = `
         <div class="journey-card">
             <div class="journey-scene">
@@ -84,7 +96,7 @@ UIController.prototype.playExploreJourney = function(result, onDone) {
     `;
     document.body.appendChild(overlay);
 
-    const journey = { overlay, timers: [], stage: 'walk', onDone };
+    const journey = { overlay, timers: [], stage: 'walk', onDone, revealMs, findSound: FIND_SOUNDS[result.type] };
     this.exploreJourney = journey;
     if (this.exploreBtn) this.exploreBtn.disabled = true;
 
@@ -110,7 +122,8 @@ UIController.prototype.playExploreJourney = function(result, onDone) {
         this.showExploreReveal(reveal);
         journey.timers.push(setTimeout(() => this.finishExploreJourney(), EXPLORE_JOURNEY_REDUCED_MS));
     } else {
-        journey.timers.push(setTimeout(() => this.advanceExploreJourney(), EXPLORE_JOURNEY_WALK_MS));
+        journey.stopSteps = Sound.play('steps');
+        journey.timers.push(setTimeout(() => this.advanceExploreJourney(), walkMs));
     }
     journey.reveal = reveal;
 };
@@ -136,7 +149,7 @@ UIController.prototype.advanceExploreJourney = function() {
         journey.timers.forEach(clearTimeout);
         journey.timers = [];
         this.showExploreReveal(journey.reveal);
-        journey.timers.push(setTimeout(() => this.finishExploreJourney(), EXPLORE_JOURNEY_REVEAL_MS));
+        journey.timers.push(setTimeout(() => this.finishExploreJourney(), journey.revealMs));
     } else {
         this.finishExploreJourney();
     }
@@ -146,6 +159,8 @@ UIController.prototype.showExploreReveal = function(reveal) {
     const journey = this.exploreJourney;
     if (!journey) return;
     journey.stage = 'reveal';
+    if (journey.stopSteps) journey.stopSteps(); // skipped mid-walk: no footsteps after stopping
+    Sound.play(journey.findSound);
     journey.overlay.classList.add('revealed', `found-${reveal.tone}`);
     const caption = journey.overlay.querySelector('.journey-caption');
     if (caption) caption.textContent = reveal.caption;
@@ -155,6 +170,7 @@ UIController.prototype.finishExploreJourney = function() {
     const journey = this.exploreJourney;
     if (!journey) return;
     this.exploreJourney = null;
+    this.lastExploreJourneyEnd = Date.now();
     journey.timers.forEach(clearTimeout);
     document.removeEventListener('keydown', journey.onKey, true);
     journey.overlay.removeEventListener('click', journey.onClick);

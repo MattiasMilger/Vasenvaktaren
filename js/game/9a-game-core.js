@@ -269,8 +269,14 @@ class Game {
         const combat = this.currentCombat;
         combat.onLog = (msg, type) => ui.addCombatLog(msg, type);
         combat.onUpdate = () => ui.renderCombat(this.currentCombat);
-        combat.onHit = (side, matchup) => ui.flashCombatant(side, matchup);
-        combat.onAttack = (side, skillType) => ui.triggerAttackAnimation(side, skillType);
+        combat.onHit = (side, matchup) => {
+            Sound.play(HIT_SOUNDS[matchup] || 'hit');
+            ui.flashCombatant(side, matchup);
+        };
+        combat.onAttack = (side, skillType) => {
+            if (skillType === ATTACK_TYPES.UTILITY) Sound.play('utility');
+            ui.triggerAttackAnimation(side, skillType);
+        };
         combat.onKnockoutSwap = (callback) => ui.showKnockoutSwapModal(this.currentCombat, callback);
 
         // Ragnarök rules run first; Permadeath may end the save instead

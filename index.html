@@ -4,6 +4,7 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Väsenväktaren</title>
+    <link rel="icon" type="image/svg+xml" href="assets/favicon.svg">
     <link rel="stylesheet" href="styles/style-main.css">
     <style>
         /* Prevent flash on page load - hide all screens until JS initializes */
@@ -758,6 +759,15 @@
                 <span class="toggle-switch-label-text">Quick Explore</span>
             </label>
             <p class="settings-note">Skips the walk through the zone when exploring.</p>
+
+            <label class="toggle-switch-row" for="sound-toggle">
+                <span class="toggle-switch">
+                    <input type="checkbox" id="sound-toggle">
+                    <span class="toggle-switch-slider"></span>
+                </span>
+                <span class="toggle-switch-label-text">Sound Effects</span>
+            </label>
+            <p class="settings-note">Plays sounds for buttons and combat.</p>
         </div>
 
         <!-- Main Menu: saves and reloads to the main menu (on the main menu
@@ -960,6 +970,7 @@
     <!-- Scripts loaded in dependency order -->
     
     <!-- Core Data & Logic -->
+    <script src="js/core/0-core-audio.js"></script>
     <script src="js/core/1-core-constants.js"></script>
     <script src="js/core/2-core-skills.js"></script>
     <script src="js/core/3-core-vasen.js"></script>

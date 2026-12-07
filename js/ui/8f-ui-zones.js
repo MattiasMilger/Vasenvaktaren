@@ -163,6 +163,7 @@ UIController.prototype.updateExploreButton = function() {
 
     // Show message
 UIController.prototype.showMessage = function(text, type = 'info') {
+        if (MESSAGE_SOUNDS[type]) Sound.play(MESSAGE_SOUNDS[type]);
         const messageContainer = document.getElementById('message-container');
         const message = document.createElement('div');
         message.className = `game-message ${type}`;

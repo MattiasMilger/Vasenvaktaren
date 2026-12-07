@@ -559,7 +559,11 @@ UIController.prototype.renderActionButtons = function(combat) {
     };
 };
 
+// Combat log entry types that play a sound (0-core-audio.js)
+const LOG_SOUNDS = { victory: 'victory', defeat: 'defeat', levelup: 'levelup', swap: 'swap' };
+
 UIController.prototype.addCombatLog = function(message, type = 'normal') {
+        if (LOG_SOUNDS[type]) Sound.play(LOG_SOUNDS[type]);
         const logEntry = document.createElement('div');
         logEntry.className = `combat-log-entry combat-log-${type}`;
 

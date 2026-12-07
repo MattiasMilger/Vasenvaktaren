@@ -2,8 +2,9 @@
 // 9b-game-exploration.js - Wild Encounters and Combat Handling
 // =============================================================================
 
-// Handle exploration
-Game.prototype.explore = function() {
+// Handle exploration. options.repeat: explored again straight from a find
+// (Next), which shortens the walk scene (8l-ui-explore.js)
+Game.prototype.explore = function(options = {}) {
     if (gameState.inCombat || ui.isExploreJourneyActive()) return;
     if (!gameState.party.some(p => p !== null)) {
         ui.showMessage('Form a party with at least one Väsen to explore.', 'error');
@@ -14,7 +15,7 @@ Game.prototype.explore = function() {
     // mid-walk changes nothing (see 8l-ui-explore.js)
     const result = gameState.explore();
 
-    ui.playExploreJourney(result, () => {
+    ui.playExploreJourney(result, options, () => {
         ui.showEncounterResult(result);
 
         // Unlock lore entries based on exploration encounter
@@ -178,6 +179,7 @@ Game.prototype.handleCombatEnd = function(result) {
             && !gameState.vasenCollection.some(v => v.speciesName === newVasen.speciesName);
 
         gameState.vasenCollection.push(newVasen);
+        Sound.play('tame');
 
         // Join the party directly if a slot is free
         const freeSlotIndex = gameState.party.findIndex(slot => slot === null);

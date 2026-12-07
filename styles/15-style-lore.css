@@ -280,12 +280,21 @@ mark.lore-highlight {
     flex: 1;
 }
 
-/* Unread marker: a small twinkling gold sparkle after the name of an entry
+/* Unread entry: the whole card carries a gold accent bar on its left edge and a
+   faint gold tint, so new entries stand out while scrolling. Hidden once read. */
+.lore-entry-unlocked.lore-entry-unread {
+    border-color: color-mix(in srgb, var(--color-progress) 45%, var(--border-color));
+    box-shadow: inset 3px 0 0 var(--color-progress);
+    background: linear-gradient(90deg, color-mix(in srgb, var(--color-progress) 10%, transparent), transparent 60%),
+                var(--bg-card);
+}
+
+/* Unread marker: a twinkling gold sparkle after the name of an entry
    that has never been opened. Hidden once read. */
 .lore-unread-mark {
     display: none;
     margin-left: 6px;
-    font-size: 0.8em;
+    font-size: 1.15em;
     line-height: 1;
     font-weight: normal;
     color: var(--color-progress);
@@ -308,15 +317,15 @@ mark.lore-highlight {
 
 @keyframes lore-unread-twinkle {
     0%, 100% {
-        opacity: 0.6;
-        transform: scale(0.85) rotate(0deg);
-        text-shadow: 0 0 2px var(--accent-gold-glow-soft);
+        opacity: 0.75;
+        transform: scale(0.9) rotate(0deg);
+        text-shadow: 0 0 4px var(--accent-gold-glow);
     }
     50% {
         opacity: 1;
-        transform: scale(1.1) rotate(45deg);
-        text-shadow: 0 0 6px var(--accent-gold-shimmer-strong),
-                     0 0 10px var(--accent-gold-glow);
+        transform: scale(1.2) rotate(45deg);
+        text-shadow: 0 0 8px var(--accent-gold-shimmer-strong),
+                     0 0 14px var(--accent-gold-glow-strong);
     }
 }
 
@@ -324,7 +333,7 @@ mark.lore-highlight {
     .lore-unread-mark {
         animation: none;
         opacity: 1;
-        text-shadow: 0 0 5px var(--accent-gold-glow);
+        text-shadow: 0 0 6px var(--accent-gold-glow-strong);
     }
 }
 

@@ -331,6 +331,7 @@ UIController.prototype.equipRune = function(vasenId, runeId, slotIndex = null) {
     }
 
     const result = gameState.equipRune(runeId, vasenId, slotIndex);
+    if (result.success) Sound.play('rune');
     this.showMessage(result.message, result.success ? 'info' : 'error');
     this.refreshCurrentTab();
     this.renderParty(); // Update party display to show new rune

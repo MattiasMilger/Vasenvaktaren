@@ -355,7 +355,7 @@ UIController.prototype.showKnockoutSwapModal = function(combat, callback) {
         // Non-combat finds: confirm, or explore again straight away
         const confirmOrNextButtons = () => [
             { text: 'Confirm', callback: null, class: 'btn-primary' },
-            { text: `${uiIcon('compass')}Next`, callback: () => game.explore(), class: nextClass }
+            { text: `${uiIcon('compass')}Next`, callback: () => game.explore({ repeat: true }), class: nextClass }
         ];
 
         switch (result.type) {
