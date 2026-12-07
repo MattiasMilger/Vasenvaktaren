@@ -760,14 +760,30 @@
             </label>
             <p class="settings-note">Skips the walk through the zone when exploring.</p>
 
-            <label class="toggle-switch-row" for="sound-toggle">
-                <span class="toggle-switch">
-                    <input type="checkbox" id="sound-toggle">
-                    <span class="toggle-switch-slider"></span>
-                </span>
-                <span class="toggle-switch-label-text">Sound Effects</span>
-            </label>
-            <p class="settings-note">Plays sounds for buttons and combat.</p>
+            <!-- Audio: toggle, name, volume slider and value on one row each,
+                 lined up in a grid (11-style-modals.css) -->
+            <div class="audio-settings">
+                <label class="toggle-switch-row" for="sound-toggle">
+                    <span class="toggle-switch">
+                        <input type="checkbox" id="sound-toggle">
+                        <span class="toggle-switch-slider"></span>
+                    </span>
+                    <span class="toggle-switch-label-text">Sound Effects</span>
+                </label>
+                <input type="range" id="sound-volume" min="0" max="100" step="5" aria-label="Sound effects volume">
+                <span class="volume-value" id="sound-volume-value"></span>
+
+                <label class="toggle-switch-row" for="music-toggle">
+                    <span class="toggle-switch">
+                        <input type="checkbox" id="music-toggle">
+                        <span class="toggle-switch-slider"></span>
+                    </span>
+                    <span class="toggle-switch-label-text">Music</span>
+                </label>
+                <input type="range" id="music-volume" min="0" max="100" step="5" aria-label="Music volume">
+                <span class="volume-value" id="music-volume-value"></span>
+            </div>
+            <p class="settings-note">Sounds for buttons and combat, and soft drums and drones as music.</p>
         </div>
 
         <!-- Main Menu: saves and reloads to the main menu (on the main menu
@@ -971,6 +987,7 @@
     
     <!-- Core Data & Logic -->
     <script src="js/core/0-core-audio.js"></script>
+    <script src="js/core/0-core-music.js"></script>
     <script src="js/core/1-core-constants.js"></script>
     <script src="js/core/2-core-skills.js"></script>
     <script src="js/core/3-core-vasen.js"></script>

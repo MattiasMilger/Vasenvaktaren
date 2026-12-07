@@ -331,6 +331,37 @@ if (soundToggle) {
     });
 }
 
+// Music toggle (0-core-music.js)
+const musicToggle = document.getElementById('music-toggle');
+if (musicToggle) {
+    musicToggle.checked = Music.isEnabled();
+    musicToggle.addEventListener('change', () => {
+        Music.setEnabled(musicToggle.checked);
+    });
+}
+
+// Volume sliders for sound effects and music. Music changes while dragging;
+// sound effects play a sample when the slider is let go. A slider is
+// dimmed while its toggle is off.
+const bindVolumeSlider = (sliderId, toggle, audio, preview) => {
+    const slider = document.getElementById(sliderId);
+    const label = document.getElementById(sliderId + '-value');
+    if (!slider) return;
+    const show = () => { if (label) label.textContent = slider.value + '%'; };
+    const syncEnabled = () => { slider.disabled = !audio.isEnabled(); };
+    slider.value = audio.getVolume();
+    show();
+    syncEnabled();
+    if (toggle) toggle.addEventListener('change', syncEnabled);
+    slider.addEventListener('input', () => {
+        audio.setVolume(Number(slider.value));
+        show();
+    });
+    if (preview) slider.addEventListener('change', preview);
+};
+bindVolumeSlider('sound-volume', soundToggle, Sound, () => Sound.play('success'));
+bindVolumeSlider('music-volume', musicToggle, Music);
+
 // Quick Explore toggle (skips the explore walk, 8l-ui-explore.js)
 const quickExploreToggle = document.getElementById('quick-explore-toggle');
 if (quickExploreToggle) {

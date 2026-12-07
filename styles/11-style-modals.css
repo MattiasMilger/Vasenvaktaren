@@ -343,6 +343,44 @@
     color: var(--text-primary);
 }
 
+/* =============================================================================
+   AUDIO SETTINGS - Sound Effects and Music: toggle + name | volume | value,
+   one row each, columns lined up
+   ============================================================================= */
+.audio-settings {
+    display: grid;
+    grid-template-columns: max-content minmax(70px, 140px) 2.5em;
+    align-items: center;
+    justify-content: center;
+    column-gap: var(--spacing-md);
+    row-gap: var(--spacing-sm);
+    margin-bottom: var(--spacing-xs);
+}
+
+.modal-settings .audio-settings .toggle-switch-row {
+    justify-content: flex-start;
+    margin-bottom: 0;
+}
+
+.audio-settings input[type="range"] {
+    width: 100%;
+    margin: 0;
+    accent-color: var(--accent-primary);
+    cursor: pointer;
+}
+
+.audio-settings input[type="range"]:disabled {
+    opacity: 0.4;
+    cursor: default;
+}
+
+.volume-value {
+    text-align: right;
+    font-size: var(--font-size-sm);
+    color: var(--text-muted);
+    font-variant-numeric: tabular-nums;
+}
+
 .save-buttons {
     display: flex;
     gap: var(--spacing-sm);

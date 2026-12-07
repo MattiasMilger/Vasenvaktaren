@@ -295,7 +295,8 @@ const SaveSlots = {
 const BACKUP_FORMAT = 'vasenvaktaren-backup';
 const BACKUP_SETTING_KEYS = [
     'disableBeginnerTutorial', 'unlockAllInfo', 'runeSortOrder', 'vasenSortBy',
-    'combatCardsMinimized', 'combatLogCollapsed', 'quickExplore', 'soundEnabled'
+    'combatCardsMinimized', 'combatLogCollapsed', 'quickExplore', 'soundEnabled', 'musicEnabled',
+    'soundVolume', 'musicVolume'
 ];
 
 const GameBackup = {

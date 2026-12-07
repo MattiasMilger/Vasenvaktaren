@@ -46,6 +46,10 @@ UIController.prototype.showCombatUI = function() {
         document.body.classList.add('in-combat');
         this.scrollMobileGameView(this.combatArea);
 
+        // Music: wild fights get the combat drums; guardians and the tower the darker set
+        const combat = game.currentCombat;
+        Music.setMood(combat && combat.combatType !== COMBAT_TYPES.WILD ? 'guardian' : 'combat');
+
         // Auto-size combat log to fill remaining viewport on desktop
         if (!this._boundSizeCombatLog) {
                 this._boundSizeCombatLog = this._sizeCombatLog.bind(this);
@@ -83,6 +87,8 @@ UIController.prototype.hideCombatUI = function() {
         const wasInCombat = document.body.classList.contains('in-combat');
         document.body.classList.remove('in-combat');
         if (wasInCombat) this.scrollMobileGameView(null);
+
+        Music.setMood('explore');
 
         // Remove resize listener and reset height
         if (this._boundSizeCombatLog) {
@@ -564,6 +570,8 @@ const LOG_SOUNDS = { victory: 'victory', defeat: 'defeat', levelup: 'levelup', s
 
 UIController.prototype.addCombatLog = function(message, type = 'normal') {
         if (LOG_SOUNDS[type]) Sound.play(LOG_SOUNDS[type]);
+        // Combat drums give way to the calmer explore music once the fight is decided
+        if (type === 'victory' || type === 'defeat') Music.setMood('explore');
         const logEntry = document.createElement('div');
         logEntry.className = `combat-log-entry combat-log-${type}`;
 

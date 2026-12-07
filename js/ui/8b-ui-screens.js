@@ -7,6 +7,10 @@ UIController.prototype.showScreen = function(screenId) {
         Object.values(this.screens).forEach(screen => screen.classList.remove('active'));
         this.screens[screenId].classList.add('active');
         this.currentScreen = screenId;
+
+        // Music: calm drone on menus; the game screen explores unless a fight is on
+        if (screenId !== 'game') Music.setMood('menu');
+        else if (!document.body.classList.contains('in-combat')) Music.setMood('explore');
     };
 
     // Tab management

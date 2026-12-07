@@ -6,12 +6,20 @@
 // Unknown names are ignored. To swap a sound for a recorded file later,
 // replace its recipe in SOUNDS.
 // On/off is stored in localStorage ('soundEnabled'); on by default.
+// Volume (0-100) is stored in 'soundVolume'; 100 by default.
 //
 // Style: soft and low. Only sine/triangle waves, notes mostly below ~700 Hz,
 // and everything passes through a gentle low-pass filter so nothing is shrill.
 
+// Reads a 0-100 volume setting from localStorage (sound effects and music)
+function readVolume(key, fallback = 100) {
+    const value = parseInt(localStorage.getItem(key), 10);
+    return Number.isFinite(value) ? Math.min(100, Math.max(0, value)) : fallback;
+}
+
 const Sound = (() => {
     const STORAGE_KEY = 'soundEnabled';
+    const VOLUME_KEY = 'soundVolume';
     const MASTER_VOLUME = 0.35;
     const MASTER_LOWPASS_HZ = 3500;  // takes the edge off every sound
     const REPEAT_GUARD_MS = 120;     // the same sound twice within this is played once
@@ -125,6 +133,15 @@ const Sound = (() => {
     const noop = () => {};
 
     return {
+        // Shared audio graph for the background music (0-core-music.js), so it
+        // passes through the same soft low-pass. Only call after a user gesture.
+        getAudio() {
+            try {
+                return getContext() ? { ctx, master } : null;
+            } catch (e) {
+                return null;
+            }
+        },
         isEnabled() {
             return localStorage.getItem(STORAGE_KEY) !== 'false';
         },
@@ -132,8 +149,17 @@ const Sound = (() => {
             localStorage.setItem(STORAGE_KEY, enabled ? 'true' : 'false');
             if (enabled) this.play('success');
         },
+        // Volume 0-100, stored in localStorage ('soundVolume'); 100 by default
+        getVolume() {
+            return readVolume(VOLUME_KEY);
+        },
+        setVolume(percent) {
+            localStorage.setItem(VOLUME_KEY, String(percent));
+        },
         play(name) {
             if (!this.isEnabled() || !SOUNDS[name]) return noop;
+            const volume = this.getVolume() / 100;
+            if (volume <= 0) return noop;
             const now = Date.now();
             if (now - (lastPlayed[name] || 0) < REPEAT_GUARD_MS) return noop;
             lastPlayed[name] = now;
@@ -141,6 +167,7 @@ const Sound = (() => {
                 if (!getContext()) return noop;
                 // Each sound gets its own volume node, so it can be cut off early
                 const bus = ctx.createGain();
+                bus.gain.value = volume;
                 bus.connect(master);
                 out = bus;
                 SOUNDS[name]();
