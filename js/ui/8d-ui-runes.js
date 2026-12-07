@@ -10,12 +10,16 @@
 // the first successful equip (gameState.runeEquipTutorialShown).
 // Glow path: Runes tab -> an unequipped rune -> Equip to Väsen -> a party
 // väsen with a free slot.
+// The tip in the Rune Discovered dialogue is shown once, when the rune is
+// found, so it doesn't wait for the Lore Book glow (forDialogueTip); the
+// glows still do. Auto Runes only completes the tutorial when it equips a
+// rune that wasn't worn before (8e-ui-party.js).
 // =============================================================================
-UIController.prototype.isRuneEquipTutorialActive = function() {
+UIController.prototype.isRuneEquipTutorialActive = function(forDialogueTip = false) {
     if (gameState.runeEquipTutorialShown || !this.areTipsEnabled()) return false;
     if (gameState.inCombat) return false;
     if (!gameState.firstCombatTutorialShown || !gameState.firstExploreTutorialShown) return false;
-    if (this.isLoreBookTutorialActive()) return false;
+    if (!forDialogueTip && this.isLoreBookTutorialActive()) return false;
     return !!this.getRuneTutorialRune() && gameState.party.some(v => this.hasFreeRuneSlot(v));
 };
 
@@ -24,9 +28,14 @@ UIController.prototype.hasFreeRuneSlot = function(vasen) {
 };
 
 // The rune the tutorial points at: the first owned rune (Futhark order) that
-// no väsen wears
+// no väsen wears, preferring one that a party väsen with a free slot would
+// benefit from (so the tutorial doesn't teach equipping a rune that does
+// nothing, e.g. Laguz with no Water attacks)
 UIController.prototype.getRuneTutorialRune = function() {
-    return RUNE_LIST.find(runeId => gameState.collectedRunes.has(runeId) && !this.findRuneEquippedTo(runeId)) || null;
+    const unworn = RUNE_LIST.filter(runeId => gameState.collectedRunes.has(runeId) && !this.findRuneEquippedTo(runeId));
+    const useful = unworn.find(runeId => gameState.party.some(v =>
+        this.hasFreeRuneSlot(v) && getValidRunesForVasen(v).includes(runeId)));
+    return useful || unworn[0] || null;
 };
 
 // Glow on the Runes tab button while the tutorial is active and the tab is not open

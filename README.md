@@ -64,7 +64,7 @@ Have thoughts on the game, balance ideas, or found a bug? Leave feedback and joi
 | **Collection limit** | Up to 199 väsen. Release some to tame more |
 | **Interrogate** | Learn what item the Väsen wants |
 | **Pass** | Skip your turn |
-| **Flee** | Exit combat. The väsen on the field stays behind to cover the retreat and is knocked out; the party is left at 5% health |
+| **Flee** | Exit combat. A retreat: the cost depends on the retreat strike (see Ragnarök Mode below), from up to 30% health to the väsen on the field staying behind |
 | **Auto Battle** | Let AI take control |
 
 ### Party Management
@@ -73,7 +73,7 @@ Have thoughts on the game, balance ideas, or found a bug? Leave feedback and joi
 - Click party slots to assign/remove Väsen
 - Maximum 3 Väsen in party
 - Only one Mythical Väsen allowed per party
-- Auto Runes: randomly equip viable runes to the active party
+- Auto Runes: randomly equip viable runes to the active party (runes useful alone or as a viable bindrune first; then empty slots are filled with leftover runes that form a bindrune, including the generic one)
 - Auto Heal: use taming items to heal the active party
 - Auto Team: randomize the active party from your whole collection, following the party rules (no duplicate species, one Mythical)
 
@@ -118,13 +118,20 @@ Optional rules for a harder journey. On the New Game screen, choose **Standard M
 | **Lost Runes** | Väsen knocked out in combat lose the runes they wear. Lost runes can be found again by exploring |
 | **Weak Healing** | Healing outside combat is halved: Sacred Wells, taming items and the heal after each fight |
 
-- **Fleeing** knocks out the väsen on the field: it stays behind to cover the retreat. In a normal game that changes nothing (the party is left at 5% health anyway), but with Permadeath it dies and with Lost Runes it loses its runes. Swap in another väsen first to choose who stays behind
+- **Fleeing** on a 3rd retreat strike knocks out the väsen on the field: it stays behind to cover the retreat. With Permadeath it dies and with Lost Runes it loses its runes. Swap in another väsen first to choose who stays behind
 - Every rule counts the same. A meter fills as rules are added and names the difficulty after the events before the end of the world: one rule is **Fimbulvinter**, two are **Gjallarhorn**, and all three reach **Ragnarök**, with a small "oomph" as the last rule goes on
 - **Permadeath-free zone:** Idunn's apples keep every väsen, and its runes, safe within the Endless Tower. Even with Permadeath or Lost Runes, väsen that fall in the tower return when the run ends. The party leaves the tower at the health it had before the climb (with full Megin), so the tower is never a free heal
 - When a väsen dies or loses its runes, a popup and a combat log line say so at once, and a summary follows the fight
 - The difficulty is shown next to the Player Profile button (click it for the rules), in Settings (with the save slot and start date) and on the main menu save cards
 - A Permadeath save that is over stays in its slot, marked as fallen, so it can be viewed (cause, party, fallen väsen) and deleted
-- **Closing or reloading the page during a battle abandons it.** A reload can't undo a death or a lost rune that already happened, but the reload itself costs little, since it is often an accident: the väsen on the field is spared, and each väsen keeps the health it had at the last turn of the battle minus 5% of its max health (at least 1 HP; set by `INTERRUPTED_COMBAT_HEALTH_LOSS`). Health is saved after every turn of a Ragnarök battle for this (an Endless Tower run ends and the party returns to its health from before the climb). On the next start, a "Battle Abandoned" message explains what happened. A rolled wild encounter also comes back after a reload instead of being skipped. Normal saves behave as before
+- **Retreat strikes: Flee and closing / reloading the page mid-battle are the same thing** (any save, not just Ragnarök), so a reload is never a cheaper way out than fleeing. The browser asks before the page closes ("Leave site?"); a battle still open on the next start is abandoned and a "Battle Abandoned" message explains it. Losses already taken in the battle stand (Ragnarök saves save every death or lost rune the moment it happens). Each retreat adds a **strike**, and the strike sets the cost:
+  - **1st strike:** each väsen loses 30% of its max health (`INTERRUPTED_COMBAT_HEALTH_LOSS`; for a reload, from what it had at the last turn), but never drops below 15% from that loss (`INTERRUPTED_COMBAT_HEALTH_FLOOR`; a väsen already lower keeps its health), and never ends worse off than after a defeat. E.g. full health -> 70%, 40% -> 15%. Cheaper than losing, since a reload can be an accident.
+  - **2nd strike:** as a defeat (party left at `POST_COMBAT_HEAL_PERCENT`).
+  - **3rd strike and beyond** (`ABANDON_MAX_STRIKES`): as a defeat, and the väsen on the field stays behind and is knocked out; in Ragnarök saves Permadeath / Lost Runes apply to it (shown as "Covered the retreat from…"). In a normal save there is no death and the knockout doesn't last past the battle, so this costs the same as the 2nd strike.
+  - **Tuning:** all numbers are constants in `1-core-constants.js` (`INTERRUPTED_COMBAT_HEALTH_LOSS`, `INTERRUPTED_COMBAT_HEALTH_FLOOR`, `ABANDON_MAX_STRIKES`, `ABANDON_STRIKE_DECAY_BATTLES`). The Flee dialogue, the combat log warning, the Battle Abandoned message and the Game Guide all read them, so changing a constant needs no text edits. Every strike from 2 up to `ABANDON_MAX_STRIKES` costs as a defeat; the last one also leaves the väsen on the field behind.
+  - Every 5 battles won or lost (`ABANDON_STRIKE_DECAY_BATTLES`) remove one strike. The Flee dialogue shows the cost and strike number before you confirm; while a strike is active each battle's combat log starts with what retreating would cost; after a retreat a message shows the strike count.
+  - The Endless Tower gives no strikes: fleeing it or closing the page ends the run and the party returns to its health from before the climb (fleeing there still knocks out the väsen on the field, which is safe in the tower). A whole tower run counts as one battle toward removing a strike.
+  - Health and the väsen on the field are saved after every turn for this. Strikes are stored per save (`abandonStrikes`, `abandonCleanBattles`). In Ragnarök saves a rolled wild encounter also comes back after a reload instead of being skipped.
 - Runes and väsen types in the Player Profile count everything ever collected, so they never go down when a väsen dies or is released, or a rune is lost
 
 ## Starting a New Game

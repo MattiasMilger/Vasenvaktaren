@@ -595,6 +595,12 @@ achievementsHtml += '</div></div>';
         setText('guide-correct-item-heal', `${Math.round(GAME_CONFIG.CORRECT_ITEM_HEAL_PERCENT * 100)}%`);
         setText('guide-wrong-item-heal', `${Math.round(GAME_CONFIG.WRONG_ITEM_HEAL_PERCENT * 100)}%`);
 
+        // Combat Actions: retreat strikes (Flee / closing the page, 9g-game-modes.js)
+        setText('guide-retreat-health-loss', `${Math.round(GAME_CONFIG.INTERRUPTED_COMBAT_HEALTH_LOSS * 100)}%`);
+        setText('guide-retreat-health-floor', `${Math.round(GAME_CONFIG.INTERRUPTED_COMBAT_HEALTH_FLOOR * 100)}%`);
+        setText('guide-retreat-max-strikes', GAME_CONFIG.ABANDON_MAX_STRIKES);
+        setText('guide-retreat-decay-battles', GAME_CONFIG.ABANDON_STRIKE_DECAY_BATTLES);
+
         // Experience & Leveling
         setText('guide-max-level', GAME_CONFIG.MAX_LEVEL);
         setText('guide-exp-killing', `${Math.round(GAME_CONFIG.EXP_KILLING_BLOW * 100)}%`);

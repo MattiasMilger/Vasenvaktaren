@@ -5,6 +5,16 @@
 // Create global game instance
 const game = new Game();
 
+// Closing or reloading the page mid-battle abandons it and costs health
+// (resolveInterruptedCombat, 9g-game-modes.js), so ask first. Browsers show
+// their own generic "Leave site?" text; custom messages are not allowed.
+window.addEventListener('beforeunload', (e) => {
+    if (typeof gameState === 'undefined') return;
+    if (!gameState.pendingCombat || gameState.saveBlocked || gameState.ended) return;
+    e.preventDefault();
+    e.returnValue = ''; // older browsers need this to show the prompt
+});
+
 // Initialize when DOM is ready
 document.addEventListener('DOMContentLoaded', () => {
     game.init();

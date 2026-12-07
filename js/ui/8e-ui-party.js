@@ -161,6 +161,9 @@ UIController.prototype.autoEquipRunes = function() {
         return;
     }
 
+    // Runes worn by any väsen before, to tell what this press newly equipped
+    const equippedBefore = new Set(gameState.vasenCollection.flatMap(v => v.runes.filter(Boolean)));
+
     // Track which runes have been assigned this round
     const assigned = new Set();
 
@@ -263,8 +266,47 @@ UIController.prototype.autoEquipRunes = function() {
         vasen.syncStatsForRuneChange();
     });
 
-    // Equipping runes this way also completes the rune equip tutorial
-    gameState.runeEquipTutorialShown = true;
+    // Second pass: fill rune slots still empty with leftover runes that pair
+    // up into something for the väsen: a viable bindrune, or the generic
+    // bindrune's attribute bonus (isRunePairWorthwhile, 4-core-runes.js). E.g.
+    // Laguz does nothing alone for a väsen without Water attacks, but next to
+    // Thurs it forms a generic bindrune. Runs after every väsen's useful picks,
+    // so filling never takes a rune another väsen would use on its own.
+    shuffleInPlace(processOrder);
+    processOrder.forEach(vasen => {
+        if (vasen.getRuneSlotCount() < 2) return; // one rune alone forms no bindrune
+        const worn = vasen.runes.filter(Boolean);
+        const leftovers = runePool.filter(runeId => !assigned.has(runeId));
+        let fill = [];
+        if (worn.length === 1) {
+            const partner = leftovers.find(runeId => isRunePairWorthwhile(vasen, worn[0], runeId));
+            if (partner) fill = [partner];
+        } else if (worn.length === 0) {
+            for (const a of leftovers) {
+                const b = leftovers.find(runeId => isRunePairWorthwhile(vasen, a, runeId));
+                if (b) { fill = [a, b]; break; }
+            }
+        }
+        if (fill.length === 0) return;
+
+        vasen.runes = worn.concat(fill);
+        fill.forEach(runeId => {
+            assigned.add(runeId);
+            gameState.vasenCollection.forEach(other => {
+                if (other.id !== vasen.id && other.runes.includes(runeId)) {
+                    other.unequipRune(runeId);
+                }
+            });
+        });
+        vasen.syncStatsForRuneChange();
+    });
+
+    // Equipping a new rune this way also completes the rune equip tutorial.
+    // A press that only re-equips the runes already worn doesn't, so the
+    // tutorial keeps pointing at the rune still waiting to be equipped.
+    if ([...assigned].some(runeId => !equippedBefore.has(runeId))) {
+        gameState.runeEquipTutorialShown = true;
+    }
 
     gameState.saveGame();
     this.renderParty();
@@ -275,7 +317,14 @@ UIController.prototype.autoEquipRunes = function() {
         this.renderVasenDetails(this.selectedVasen);
     }
 
-    this.showMessage('Runes auto-equipped to party.');
+    // Runes left unworn (no free slot where they would do anything): say so,
+    // instead of silently skipping them
+    const unused = RUNE_LIST.filter(runeId => gameState.collectedRunes.has(runeId) && !this.findRuneEquippedTo(runeId));
+    if (unused.length > 0) {
+        this.showMessage(`Runes auto-equipped to party. Left unequipped, with no free slot where ${unused.length > 1 ? 'they' : 'it'} would help: ${getRunesPlainText(unused)}.`);
+    } else {
+        this.showMessage('Runes auto-equipped to party.');
+    }
 };
 
 UIController.prototype.handlePartySlotClick = function(slotIndex) {

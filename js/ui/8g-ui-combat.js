@@ -35,6 +35,11 @@ UIController.prototype.showCombatUI = function() {
         this.combatLogMessages = [];
         this.combatLog.innerHTML = '';
 
+        // While an abandon strike is active, say what closing the page now
+        // would cost (9g-game-modes.js)
+        const abandonWarning = game.getAbandonWarning(game.currentCombat);
+        if (abandonWarning) this.addCombatLog(abandonWarning, 'error');
+
         // Mobile: CSS moves the combat area to the top of the stacked layout
         // while this class is set; bring it into view so the player doesn't
         // have to scroll down to find the fight.

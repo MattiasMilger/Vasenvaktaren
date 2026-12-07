@@ -132,7 +132,7 @@ class Combat {
                 result = this.playerPass();
                 break;
             case 'surrender':
-                result = this.surrender();
+                result = this.surrender(action.leaveBehind !== false);
                 break;
             default:
                 console.error('Unknown action type:', action.type);
@@ -586,16 +586,17 @@ class Combat {
         return results;
     }
     
-    // Player action: surrender (shown to the player as "Flee"). The väsen on
-    // the field stays behind to cover the retreat and is knocked out. In a
-    // normal game that changes nothing (the party is left at low health after
-    // fleeing anyway); Ragnarök Mode rules apply to it like any knockout.
-    surrender() {
+    // Player action: surrender (shown to the player as "Flee"). leaveBehind:
+    // the väsen on the field stays behind to cover the retreat and is knocked
+    // out (Ragnarök Mode rules apply to it like any knockout). Whether it does
+    // is decided by the flee's strike (Game.getNextStrike, 9g-game-modes.js);
+    // the rest of the cost is applied by the combat type's ending.
+    surrender(leaveBehind = true) {
         if (this.isOver) return null;
         this.isOver = true;
         this.winner = 'enemy';
         this.fleeing = true;
-        if (this.playerActive && !this.playerActive.isKnockedOut()) {
+        if (leaveBehind && this.playerActive && !this.playerActive.isKnockedOut()) {
             this.addLog(`${this.playerActive.getDisplayName()} stays behind to cover the retreat!`, 'surrender');
             this.playerActive.currentHealth = 0;
             this.reportPlayerKnockouts();

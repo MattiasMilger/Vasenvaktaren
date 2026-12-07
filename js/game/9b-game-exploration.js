@@ -4,23 +4,28 @@
 
 // Handle exploration
 Game.prototype.explore = function() {
-    if (gameState.inCombat) return;
+    if (gameState.inCombat || ui.isExploreJourneyActive()) return;
     if (!gameState.party.some(p => p !== null)) {
         ui.showMessage('Form a party with at least one Väsen to explore.', 'error');
         return;
     }
 
+    // Rolled (and saved) before the walk is shown, so closing the page
+    // mid-walk changes nothing (see 8l-ui-explore.js)
     const result = gameState.explore();
-    ui.showEncounterResult(result);
 
-    // Unlock lore entries based on exploration encounter
-    if (result.type === 'well') {
-        this.unlockLoreWithMessage('location_sacred_well');
-    }
+    ui.playExploreJourney(result, () => {
+        ui.showEncounterResult(result);
 
-    if (result.type !== 'vasen') {
-        this.refreshUI();
-    }
+        // Unlock lore entries based on exploration encounter
+        if (result.type === 'well') {
+            this.unlockLoreWithMessage('location_sacred_well');
+        }
+
+        if (result.type !== 'vasen') {
+            this.refreshUI();
+        }
+    });
 };
 
 // Start combat with wild Vasen
@@ -82,7 +87,7 @@ Game.prototype.unlockSkillLoreEntries = function(vasen) {
 // Handle combat end
 Game.prototype.handleCombatEnd = function(result) {
     if (result.surrendered) {
-        this.leavePartyAtLowHealth();
+        this.applyFleeCost(); // by retreat strike (9g-game-modes.js)
         this.endCombat();
         return;
     }

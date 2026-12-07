@@ -11,13 +11,32 @@
 //   Weak Healing    healing outside combat is halved (getHealMultiplier())
 // The Endless Tower is safe from both Permadeath and Lost Runes.
 //
-// Reloading the page can't undo a death or a lost rune. When a combat starts
-// in a Ragnarök save it is written down as pending, and every loss is saved
-// the moment it happens. A combat still pending on the next page load is
-// abandoned: losses already taken stand, and each väsen keeps the health it
-// had at the last turn (saved every turn) minus a small loss. Nobody is lost
-// for the reload itself (closing the browser by accident shouldn't cost a väsen). A rolled wild encounter is kept until it is fought.
-// Normal saves skip all of this and behave exactly as before.
+// Retreat strikes: fleeing a battle and abandoning it (closing or reloading
+// the page) are the same thing and cost the same, so a reload is never a
+// cheaper way out. When any combat starts it is written down as pending, and
+// party health is saved every turn; a combat still pending on the next page
+// load is abandoned. Each retreat adds a strike, and the strike sets the cost:
+//   1st strike  each väsen loses INTERRUPTED_COMBAT_HEALTH_LOSS of its max
+//               health (less than losing the battle, but still felt; see
+//               applyInterruptedCombatHealth)
+//   2nd strike  as a defeat: party left at very low health
+//   3rd strike  as a defeat, and the väsen on the field stays behind to cover
+//               the retreat and is knocked out (in Ragnarök saves, Permadeath
+//               / Lost Runes apply to it; in a normal save the knockout doesn't
+//               last, so it costs the same as the 2nd strike)
+// "3rd" is ABANDON_MAX_STRIKES and every strike from 2 up to it is "as a
+// defeat", so the steps follow the constants (1-core-constants.js):
+// INTERRUPTED_COMBAT_HEALTH_LOSS / _FLOOR, ABANDON_MAX_STRIKES,
+// ABANDON_STRIKE_DECAY_BATTLES. The Game Guide reads them too (8i-ui-menus.js).
+// Every ABANDON_STRIKE_DECAY_BATTLES battles won or lost remove one strike,
+// so an occasional retreat is cheap and a habit gets expensive. The Endless
+// Tower is exempt (leaving it just ends the run). While a strike is active,
+// each battle's log and the Flee dialogue say what retreating would cost.
+// The page also asks before it is closed or reloaded mid-battle (9f-game-init.js).
+// In Ragnarök saves every death or lost rune is also saved the moment it
+// happens, so a reload can't undo it either. Nobody is lost for the reload
+// itself (closing the browser by accident shouldn't cost a väsen).
+// A rolled wild encounter is kept until it is fought (Ragnarök saves only).
 
 // =============================================================================
 // Main menu and save slots
@@ -290,12 +309,13 @@ Game.prototype.checkLoadedRun = function() {
 // After the game screen is shown: finish a combat that was interrupted, or
 // bring back a wild encounter that was rolled but not fought.
 Game.prototype.resumeModesAfterLoad = function() {
-    if (!gameState.hasModes()) return;
-
+    // Any save: a battle left open when the page closed is abandoned
     if (gameState.pendingCombat) {
         this.resolveInterruptedCombat(gameState.pendingCombat);
         return;
     }
+
+    if (!gameState.hasModes()) return;
 
     if (gameState.pendingEncounter) {
         const vasen = deserializeWildEncounter(gameState.pendingEncounter);
@@ -308,16 +328,25 @@ Game.prototype.resumeModesAfterLoad = function() {
     }
 };
 
-// A Ragnarök combat was still going when the page closed: the battle is
-// abandoned. Losses already taken in it stand. Since a reload is often an
-// accident, the cost is small: each väsen keeps the health it had at the last
-// turn of the battle, minus INTERRUPTED_COMBAT_HEALTH_LOSS of its max health
-// (at least 1 HP; knocked-out väsen wake with 1 HP).
+// A combat was still going when the page closed: the battle is abandoned,
+// which is a retreat just like fleeing (see the top of this file). In
+// Ragnarök saves, losses already taken in it stand.
 Game.prototype.resolveInterruptedCombat = function(pending) {
     gameState.pendingCombat = null;
     gameState.pendingEncounter = null;
 
     const isTower = pending.type === COMBAT_TYPES.ENDLESS_TOWER;
+    const strike = isTower ? 0 : this.addAbandonStrike();
+
+    // 3rd strike: the väsen on the field stays behind, as when fleeing
+    let leftBehind = null;
+    if (strike >= GAME_CONFIG.ABANDON_MAX_STRIKES) {
+        leftBehind = gameState.party.find(v => v && v.id === pending.active) || gameState.party.find(Boolean) || null;
+        const alreadyLost = leftBehind && (pending.fallen || []).some(r => r.id === leftBehind.id);
+        if (leftBehind && !alreadyLost && gameState.hasModes()) {
+            this.addModeLoss(pending, leftBehind, pending.opponent || 'your foe', true);
+        }
+    }
 
     const fallen = gameState.modes.permadeath ? this.commitFallen(pending.fallen || []) : [];
     const lostRunes = this.commitLostRunes(pending.lostRunes || []);
@@ -328,7 +357,8 @@ Game.prototype.resolveInterruptedCombat = function(pending) {
         this.restorePartyAfterTower(pending.towerStartHealth);
         gameState.updateEndlessTowerRecord(Math.max(0, (pending.floor || 1) - 1), gameState.getActiveParty());
     } else {
-        this.applyInterruptedCombatHealth(pending.health);
+        this.applyRetreatHealth(strike, pending.health);
+        gameState.applyPostCombatHealing(); // Megin refill, as after fleeing
     }
 
     if (this.isCollectionGone()) {
@@ -341,12 +371,23 @@ Game.prototype.resolveInterruptedCombat = function(pending) {
     const story = isTower
         ? 'Your climb through the Endless Tower was cut short, and you find yourself back at its foot.'
         : `You broke away from your battle against ${pending.opponent || 'your foe'} before it could be decided.`;
+    let cost;
+    if (isTower) {
+        cost = 'The run has ended and your party is back at its health from before the climb.';
+    } else if (strike >= GAME_CONFIG.ABANDON_MAX_STRIKES) {
+        cost = `${leftBehind ? `<strong>${leftBehind.getDisplayName()}</strong> stayed behind to cover your escape, and ` : ''}your party is left at very low health.`;
+    } else if (strike >= 2) {
+        cost = 'Your party escaped, but only barely: it is left at very low health, as after a defeat.';
+    } else {
+        cost = `Your party slipped away, but not unscathed: each väsen lost up to ${Math.round(GAME_CONFIG.INTERRUPTED_COMBAT_HEALTH_LOSS * 100)}% of its max health from what it had in the battle.`;
+    }
     ui.showDialogue(
         'Battle Abandoned',
         `<p>${story}</p>
-         <p>${isTower ? 'The run has ended and your party is back at its health from before the climb.' : `Your party slipped away, a little worse for wear: each väsen keeps the health it had in the battle, minus ${Math.round(GAME_CONFIG.INTERRUPTED_COMBAT_HEALTH_LOSS * 100)}%.`}${fallen.length > 0 || lostRunes.length > 0 ? ' What was lost in the fighting cannot be regained.' : ''}</p>
+         <p>${cost}${fallen.length > 0 || lostRunes.length > 0 ? ' What was lost in the fighting cannot be regained.' : ''}</p>
          ${fallen.length > 0 ? ui.getFallenListHTML(fallen) : ''}
-         ${lostRunes.length > 0 ? ui.getLostRunesListHTML(lostRunes) : ''}`,
+         ${lostRunes.length > 0 ? ui.getLostRunesListHTML(lostRunes) : ''}
+         ${isTower ? '' : `<p class="flee-warning">${uiIcon('surrender', 14)}<span>${this.describeAbandonStrikes()}</span></p>`}`,
         [{ text: 'Continue', callback: null }],
         false,
         null,
@@ -356,24 +397,119 @@ Game.prototype.resolveInterruptedCombat = function(pending) {
 
 // Party health after an abandoned battle. health: { vasenId: hp } from the
 // last checkpoint; väsen without one keep the health they were saved with.
+// Each väsen loses INTERRUPTED_COMBAT_HEALTH_LOSS of its max health, but the
+// loss never pushes it below INTERRUPTED_COMBAT_HEALTH_FLOOR (a väsen already
+// lower keeps its health), and it never ends worse off than after losing the
+// battle (leavePartyAtLowHealth). E.g. full -> 70%, 40% -> 15%, 10% -> 10%.
 Game.prototype.applyInterruptedCombatHealth = function(health) {
     const checkpoint = health && typeof health === 'object' ? health : {};
     gameState.party.forEach(v => {
         if (!v) return;
-        const base = typeof checkpoint[v.id] === 'number' ? checkpoint[v.id] : v.currentHealth;
-        const loss = Math.floor(v.maxHealth * GAME_CONFIG.INTERRUPTED_COMBAT_HEALTH_LOSS);
-        v.currentHealth = Math.max(1, Math.min(v.maxHealth, base - loss));
+        const base = Math.max(0, Math.min(v.maxHealth,
+            typeof checkpoint[v.id] === 'number' ? checkpoint[v.id] : v.currentHealth));
+        const afterLoss = base - Math.floor(v.maxHealth * GAME_CONFIG.INTERRUPTED_COMBAT_HEALTH_LOSS);
+        const floor = Math.min(base, Math.floor(v.maxHealth * GAME_CONFIG.INTERRUPTED_COMBAT_HEALTH_FLOOR));
+        const defeatHealth = Math.floor(v.maxHealth * GAME_CONFIG.POST_COMBAT_HEAL_PERCENT * gameState.getHealMultiplier());
+        v.currentHealth = Math.max(1, afterLoss, floor, defeatHealth);
     });
 };
 
 // =============================================================================
-// Combat in a Ragnarök save
+// Retreat strikes: Flee and abandoning a battle (see the top of this file)
+// =============================================================================
+
+// A retreat (Flee, or a battle abandoned by closing the page): add a strike
+// (up to ABANDON_MAX_STRIKES) and restart the count of battles toward
+// removing one. Returns the strike now active.
+Game.prototype.addAbandonStrike = function() {
+    gameState.abandonStrikes = this.getNextStrike();
+    gameState.abandonCleanBattles = 0;
+    return gameState.abandonStrikes;
+};
+
+// The strike the next retreat would add
+Game.prototype.getNextStrike = function() {
+    return Math.min(GAME_CONFIG.ABANDON_MAX_STRIKES, (gameState.abandonStrikes || 0) + 1);
+};
+
+// True when the strike makes the väsen on the field stay behind
+Game.prototype.strikeLeavesBehind = function(strike) {
+    return strike >= GAME_CONFIG.ABANDON_MAX_STRIKES;
+};
+
+// A battle won or lost (a whole Endless Tower run counts as one): every
+// ABANDON_STRIKE_DECAY_BATTLES of them remove a strike
+Game.prototype.noteFinishedBattle = function() {
+    if (!gameState.abandonStrikes) return;
+    gameState.abandonCleanBattles = (gameState.abandonCleanBattles || 0) + 1;
+    if (gameState.abandonCleanBattles >= GAME_CONFIG.ABANDON_STRIKE_DECAY_BATTLES) {
+        gameState.abandonStrikes--;
+        gameState.abandonCleanBattles = 0;
+    }
+};
+
+// Party health after a retreat with this strike. checkpoint: { vasenId: hp }
+// for an abandoned battle (health at its last turn); null uses current health.
+Game.prototype.applyRetreatHealth = function(strike, checkpoint) {
+    if (strike >= 2 || this.strikeLeavesBehind(strike)) {
+        this.leavePartyAtLowHealth(); // as after a defeat
+    } else {
+        this.applyInterruptedCombatHealth(checkpoint);
+    }
+};
+
+// After fleeing a wild or guardian battle: health by the strike added when
+// the combat ended (applyModeRulesOnCombatEnd); the knockout of the väsen
+// left behind already happened in Combat.surrender
+Game.prototype.applyFleeCost = function() {
+    const strike = this.fleeStrike || gameState.abandonStrikes || 1;
+    this.fleeStrike = null;
+    this.applyRetreatHealth(strike, null);
+    ui.showMessage(this.describeAbandonStrikes(), 'error');
+};
+
+// The cost of a retreat with this strike, as a sentence for the Flee dialogue
+Game.prototype.describeStrikeCost = function(strike) {
+    if (this.strikeLeavesBehind(strike)) {
+        return 'The väsen on the field stays behind to cover the retreat and is knocked out, and your party is left at very low health.';
+    }
+    if (strike >= 2) return 'Your party is left at very low health, as after a defeat.';
+    return `Each väsen loses up to ${Math.round(GAME_CONFIG.INTERRUPTED_COMBAT_HEALTH_LOSS * 100)}% of its max health.`;
+};
+
+// The same, short, to finish "fleeing or closing the page will ..."
+Game.prototype.describeNextAbandonCost = function() {
+    const next = this.getNextStrike();
+    if (this.strikeLeavesBehind(next)) return 'leave the väsen on the field behind';
+    if (next >= 2) return 'count as a defeat';
+    return `cost up to ${Math.round(GAME_CONFIG.INTERRUPTED_COMBAT_HEALTH_LOSS * 100)}% health`;
+};
+
+// Strike status after a retreat (plain text)
+Game.prototype.describeAbandonStrikes = function() {
+    const strikes = gameState.abandonStrikes || 0;
+    const max = GAME_CONFIG.ABANDON_MAX_STRIKES;
+    const left = GAME_CONFIG.ABANDON_STRIKE_DECAY_BATTLES - (gameState.abandonCleanBattles || 0);
+    if (strikes === 0) return 'Fleeing or closing the page during a battle counts as a retreat.';
+    return `Retreat strike ${strikes} of ${max}. Retreating again before you win or lose ${left} more battles will ${this.describeNextAbandonCost()}.`;
+};
+
+// Combat log line at the start of a battle while a strike is active (null
+// when there is none, or in the Endless Tower, which is exempt)
+Game.prototype.getAbandonWarning = function(combat) {
+    if (!gameState.abandonStrikes || !combat || combat.combatType === COMBAT_TYPES.ENDLESS_TOWER) return null;
+    return `Retreat strike ${gameState.abandonStrikes} of ${GAME_CONFIG.ABANDON_MAX_STRIKES}: fleeing or closing the page during this battle will ${this.describeNextAbandonCost()}.`;
+};
+
+// =============================================================================
+// Combat checkpoints (any save) and Ragnarök losses
 // =============================================================================
 
 // Called when any combat starts (attachCombatCallbacks): note it as pending
-// so that reloading the page mid-fight can't undo losses already taken.
+// so that reloading the page mid-fight abandons it (resolveInterruptedCombat)
+// instead of undoing it.
 Game.prototype.beginModeCombat = function() {
-    if (!gameState.hasModes() || !this.currentCombat) return;
+    if (!this.currentCombat) return;
     const combat = this.currentCombat;
     gameState.pendingEncounter = null;
     gameState.pendingCombat = {
@@ -385,17 +521,22 @@ Game.prototype.beginModeCombat = function() {
         towerStartHealth: combat.combatType === COMBAT_TYPES.ENDLESS_TOWER ? (this.towerStartHealth || null) : null,
         startedAt: Date.now(),
         health: this.getPartyHealthSnapshot(),
+        active: combat.playerActive ? combat.playerActive.id : null, // stays behind on a 3rd abandon strike
         fallen: [],
         lostRunes: []
     };
     gameState.writeSave();
 };
 
-// After every turn of a Ragnarök combat: save each väsen's health, so an
-// abandoned battle leaves the party where it stood (see resolveInterruptedCombat)
+// After every turn of a combat: save each väsen's health and who is on the
+// field, so an abandoned battle costs from where the party stood (see
+// resolveInterruptedCombat)
 Game.prototype.checkpointModeCombat = function() {
-    if (!gameState.hasModes() || !gameState.pendingCombat) return;
+    if (!gameState.pendingCombat) return;
     gameState.pendingCombat.health = this.getPartyHealthSnapshot();
+    if (this.currentCombat && this.currentCombat.playerActive) {
+        gameState.pendingCombat.active = this.currentCombat.playerActive.id;
+    }
     gameState.writeSave();
 };
 
@@ -466,12 +607,23 @@ Game.prototype.addModeLoss = function(pending, vasen, killer, retreat) {
     return null;
 };
 
+// A combat ended: fleeing (outside the Endless Tower) adds a retreat strike,
+// kept for the combat type's ending (applyFleeCost); a battle won or lost
+// counts toward removing one. Tower floors cleared mid-run are not passed here.
+Game.prototype.noteCombatEndForStrikes = function(combat, result) {
+    if (result && result.surrendered) {
+        if (combat.combatType !== COMBAT_TYPES.ENDLESS_TOWER) this.fleeStrike = this.addAbandonStrike();
+    } else {
+        this.noteFinishedBattle();
+    }
+};
+
 // Flee confirmation: what the väsen covering the retreat will lose in this save
-// (always shown, since it is a real cost)
-Game.prototype.getFleeWarningHTML = function() {
+// (always shown when it stays behind, since it is a real cost)
+Game.prototype.getFleeWarningHTML = function(leavesBehind = true) {
     const combat = this.currentCombat;
     const vasen = combat && combat.playerActive;
-    if (!vasen || combat.combatType === COMBAT_TYPES.ENDLESS_TOWER) return '';
+    if (!leavesBehind || !vasen || combat.combatType === COMBAT_TYPES.ENDLESS_TOWER) return '';
     const { permadeath, lostRunes } = gameState.modes;
     const runes = (vasen.runes || []).filter(Boolean);
     const name = `<strong>${vasen.getDisplayName()}</strong>`;
@@ -484,11 +636,25 @@ Game.prototype.getFleeWarningHTML = function() {
     return '';
 };
 
-// Runs before a combat type's own ending: commits deaths, and ends the save
-// when Permadeath has left no väsen. Returns true if it took over the ending.
+// Runs before a combat type's own ending: the combat is no longer pending (so
+// a reload now doesn't count as abandoning it). Fleeing adds a retreat
+// strike; a battle won or lost counts toward removing one. In Ragnarök saves it also
+// commits deaths, and ends the save when Permadeath has left no väsen.
+// Returns true if it took over the ending.
 Game.prototype.applyModeRulesOnCombatEnd = function(result) {
     const combat = this.currentCombat;
-    if (!gameState.hasModes() || !combat) return false;
+    if (!combat) return false;
+
+    if (!gameState.hasModes()) {
+        if (combat.combatType === COMBAT_TYPES.ENDLESS_TOWER && result.victory && gameState.pendingCombat) {
+            gameState.pendingCombat.floor = (combat.currentFloor || 1) + 1; // the run goes on
+        } else {
+            gameState.pendingCombat = null;
+            this.noteCombatEndForStrikes(combat, result);
+        }
+        gameState.writeSave();
+        return false;
+    }
 
     combat.reportPlayerKnockouts(); // safety net: nothing may die unrecorded
     const pending = gameState.pendingCombat || { fallen: [] };
@@ -504,6 +670,7 @@ Game.prototype.applyModeRulesOnCombatEnd = function(result) {
 
     gameState.pendingCombat = null;
     gameState.pendingEncounter = null;
+    this.noteCombatEndForStrikes(combat, result);
     const fallen = gameState.modes.permadeath ? this.commitFallen(pending.fallen || []) : [];
     this.pendingFallenNotice = fallen;
     this.pendingLostRunesNotice = this.commitLostRunes(pending.lostRunes || []);

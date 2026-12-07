@@ -398,7 +398,7 @@ UIController.prototype.showKnockoutSwapModal = function(combat, callback) {
 
             case 'rune': {
                 const rune = RUNES[result.runeId];
-                const runeTip = this.isRuneEquipTutorialActive()
+                const runeTip = this.isRuneEquipTutorialActive(true)
                     ? this.getTipHTML('Your väsen have a free rune slot. Open the <strong>Runes</strong> tab to equip this rune.')
                     : '';
                 this.showDialogue(

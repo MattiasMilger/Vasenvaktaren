@@ -377,7 +377,7 @@
                     <p id="ragnarok-tier-line" class="ragnarok-tier-line"></p>
                 </div>
                 <p class="journey-lock-note"><i data-ui-icon="lock" data-size="12"></i>Can't be changed once the game has started.</p>
-                <p class="journey-lock-note journey-reload-note"><i data-ui-icon="surrender" data-size="12"></i>Fleeing knocks out the väsen on the field. Closing or reloading the page during a battle abandons it without costing the väsen on the field; your party only loses a little health.</p>
+                <p class="journey-lock-note journey-reload-note"><i data-ui-icon="surrender" data-size="12"></i>Fleeing and closing the page mid-battle are the same retreat: it costs health, and retreating again soon costs more, up to the väsen on the field staying behind (see Retreat strikes in the Game Guide).</p>
             </div>
             <p id="journey-replace-note" class="journey-replace-note" hidden></p>
             <div class="journey-buttons">
@@ -749,6 +749,15 @@
                 <span class="toggle-switch-label-text">Lorebook Info Unlock</span>
             </label>
             <p class="settings-note">Shows all Lore Book details.</p>
+
+            <label class="toggle-switch-row" for="quick-explore-toggle">
+                <span class="toggle-switch">
+                    <input type="checkbox" id="quick-explore-toggle">
+                    <span class="toggle-switch-slider"></span>
+                </span>
+                <span class="toggle-switch-label-text">Quick Explore</span>
+            </label>
+            <p class="settings-note">Skips the walk through the zone when exploring.</p>
         </div>
 
         <!-- Main Menu: saves and reloads to the main menu (on the main menu
@@ -896,7 +905,7 @@
                     <h4 class="guide-category-title"><span class="guide-cat-chevron"></span>Runes<button class="guide-favorite-btn" type="button">☆</button></h4>
                     <div class="guide-category-body">
                         <p><strong>Equip Runes</strong><br>Equip runes to your Väsen for powerful effects. Every Väsen can equip two runes from level 1. Wild väsen in the first zone carry a single rune; from the second zone on, wild väsen and guardians carry two.</p>
-                        <p><strong>Auto Equip Runes</strong><br>Use this button to instantly equip a random selection of viable runes for the active party.</p>
+                        <p><strong>Auto Equip Runes</strong><br>Use this button to instantly equip a random selection of viable runes for the active party. Runes that help a väsen on their own come first; empty slots are then filled with runes that form a bindrune with them (every pair without its own bindrune gives a small attribute bonus).</p>
                         <p><strong>Bindrunes</strong><br>Any two runes equipped together form a bindrune. Most pairs grant a small bonus: each rune is tied to health, megin or an attribute (elemental runes to their element's attribute, such as fire to strength) and raises it a little, but certain pairs awaken a hidden combined effect of their own. Experiment with different combinations to discover them. Click a väsen's runes to see both runes and their bindrune.</p>
                     </div>
                 </div>
@@ -932,7 +941,12 @@
                         <p><strong>Offer Item</strong><br>Free action. Limited per combat, wild väsen only. Once the desired item is given, no more can be offered.</p>
                         <p><strong>Interrogate</strong><br>Costs a turn. Ask a wild väsen what it desires.</p>
                         <p><strong>Pass</strong><br>Skip your turn.</p>
-                        <p><strong>Flee</strong><br>Retreat and end the combat. The väsen on the field stays behind to cover the retreat and is knocked out, and your party is left at very low health. In Ragnarök Mode that knockout follows the rules (Permadeath, Lost Runes). Closing or reloading the page during a battle abandons it: losses already taken stand, and each väsen keeps the health it had in the battle, minus 5%.</p>
+                        <p><strong>Flee</strong><br>Retreat and end the combat. Fleeing and closing or reloading the page during a battle are the same retreat and cost the same (your browser asks before the page closes). Losses already taken in the battle stand.</p>
+                        <p><strong>Retreat strikes</strong><br>Each retreat gives you a strike, and the strike sets the cost:<br>
+                        - 1st strike: each väsen loses up to <span id="guide-retreat-health-loss"></span> of its max health (never below <span id="guide-retreat-health-floor"></span> from this)<br>
+                        - Next strikes: as a defeat (party left at very low health)<br>
+                        - Strike <span id="guide-retreat-max-strikes"></span> (the last): as a defeat, and the väsen on the field stays behind to cover the retreat and is knocked out. In Ragnarök Mode it follows the rules (Permadeath, Lost Runes); in a normal save the knockout doesn't last.<br>
+                        Every <span id="guide-retreat-decay-battles"></span> battles you win or lose remove one strike. The Flee dialogue and each battle's log say what retreating would cost. The Endless Tower gives no strikes: fleeing it or closing the page ends the run.</p>
                         <p><strong>Auto Battle</strong><br>Let your väsen fight on their own. Press again to take back control.</p>
                     </div>
                 </div>
@@ -975,6 +989,7 @@
     <script src="js/ui/8i-ui-menus.js"></script>
     <script src="js/ui/8j-ui-lore.js"></script>
     <script src="js/ui/8k-ui-saves.js"></script>
+    <script src="js/ui/8l-ui-explore.js"></script>
 
     <!-- Game Controller (modular) -->
     <script src="js/game/9a-game-core.js"></script>

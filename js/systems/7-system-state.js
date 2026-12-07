@@ -96,6 +96,8 @@ class GameState {
     constructor() {
         this.playerName = '';
         this.playerFace = 'plain';
+        this.abandonStrikes = 0;        // Battles abandoned by closing the page (see 9g-game-modes.js)
+        this.abandonCleanBattles = 0;   // Battles finished normally since the last strike change
         this.playerLevel = 1;
         
         // Party: array of 3 slots, each can hold a VasenInstance or null.
@@ -1009,6 +1011,8 @@ class GameState {
             version: SAVE_VERSION,
             playerName: this.playerName,
             playerFace: this.playerFace,
+            abandonStrikes: this.abandonStrikes,
+            abandonCleanBattles: this.abandonCleanBattles,
             playerLevel: this.playerLevel,
             party: this.party.map(v => v ? v.serialize() : null),
             vasenCollection: this.vasenCollection.map(v => v.serialize()),
@@ -1088,6 +1092,8 @@ class GameState {
         try {
             this.playerName = data.playerName || '';
             this.playerFace = data.playerFace || 'plain';
+            this.abandonStrikes = Number(data.abandonStrikes) || 0;
+            this.abandonCleanBattles = Number(data.abandonCleanBattles) || 0;
             this.playerLevel = data.playerLevel || 1;
             
             // Restore Vasen collection first (runes are stored on each väsen)
@@ -1297,6 +1303,8 @@ class GameState {
 
         this.playerName = '';
         this.playerFace = 'plain';
+        this.abandonStrikes = 0;        // Battles abandoned by closing the page (see 9g-game-modes.js)
+        this.abandonCleanBattles = 0;   // Battles finished normally since the last strike change
         this.playerLevel = 1;
         this.party = [null, null, null];
         this.vasenCollection = [];

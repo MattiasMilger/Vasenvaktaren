@@ -102,7 +102,18 @@ const GAME_CONFIG = {
     // HEALING
     // =============================================================================
     POST_COMBAT_HEAL_PERCENT: 0.05,     // % health restored after winning combat
-    INTERRUPTED_COMBAT_HEALTH_LOSS: 0.05, // % of max health lost when a Ragnarök battle is abandoned by closing or reloading the page (from the health each väsen had in the battle)
+    // A retreat (Flee, or closing / reloading the page mid-battle; any save). The 1st costs less
+    // than losing (which leaves POST_COMBAT_HEAL_PERCENT), but is still felt:
+    INTERRUPTED_COMBAT_HEALTH_LOSS: 0.30,  // % of max health lost, from the health each väsen had at the last turn of the battle
+    INTERRUPTED_COMBAT_HEALTH_FLOOR: 0.15, // ...but the loss never takes a väsen below this % of max health (a väsen already lower keeps its health)
+    // Retreat strikes: fleeing and abandoning a battle (closing the page) cost the same, and
+    // retreating again soon costs more (see the top of 9g-game-modes.js)
+    //   1st strike  the health loss above
+    //   2nd strike  counts as a defeat (party left at POST_COMBAT_HEAL_PERCENT)
+    //   3rd strike  as a defeat, and the väsen on the field stays behind
+    //               (knocked out; in Ragnarök saves Permadeath / Lost Runes apply)
+    ABANDON_MAX_STRIKES: 3,             // Strikes stop counting up here (every further abandon costs the 3rd strike)
+    ABANDON_STRIKE_DECAY_BATTLES: 5,    // Battles won or lost that remove one strike
     ENDLESS_TOWER_HEAL_PERCENT: 0.1,   // % health and Megin restored after winning a floor in Endless Tower
     SACRED_WELL_HEAL_PERCENT: 0.75,     // % health restored at Sacred Well
     CORRECT_ITEM_HEAL_PERCENT: 1,    // % health restored when giving correct taming item

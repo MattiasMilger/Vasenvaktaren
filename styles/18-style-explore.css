@@ -1,0 +1,243 @@
+/* =============================================================================
+   18-style-explore.css - Explore Journey Animation (8l-ui-explore.js)
+   =============================================================================
+   The player's face walks through the zone (its picture scrolling past
+   behind), then stops and a marker pops above its head: red "!" for a väsen,
+   gold for an item or rune, green for a Sacred Well. */
+
+.explore-journey {
+    position: fixed;
+    inset: 0;
+    z-index: 990; /* below modals (999+) and messages */
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    background: rgba(10, 10, 14, 0.35);
+    opacity: 0;
+    transition: opacity 0.18s ease;
+    cursor: pointer;
+}
+.explore-journey.visible { opacity: 1; }
+.explore-journey.leaving { opacity: 0; }
+
+.journey-card {
+    width: min(420px, 90vw);
+    background: var(--bg-secondary);
+    border: 1px solid var(--border-light);
+    border-radius: var(--border-radius-lg);
+    box-shadow: 0 12px 40px rgba(0, 0, 0, 0.55);
+    overflow: hidden;
+    transform: translateY(8px) scale(0.97);
+    transition: transform 0.22s ease;
+}
+.explore-journey.visible .journey-card { transform: none; }
+
+/* --- Scene ------------------------------------------------------------- */
+.journey-scene {
+    position: relative;
+    height: 150px;
+    overflow: hidden;
+    background: linear-gradient(180deg, var(--bg-tertiary), var(--bg-primary));
+}
+
+/* The zone picture, wider than the scene, slides left as the player walks */
+.journey-bg {
+    position: absolute;
+    inset: 0 -40% 0 0;
+    background-size: cover;
+    background-position: center;
+    filter: brightness(0.55) saturate(0.85);
+    animation: journey-pan var(--journey-walk-ms, 1000ms) linear forwards;
+}
+.journey-bg::after { /* darken toward the ground so the face stands out */
+    content: '';
+    position: absolute;
+    inset: 0;
+    background: linear-gradient(180deg, transparent 40%, rgba(10, 10, 14, 0.7));
+}
+
+/* Ground: faster-moving tufts for depth */
+.journey-ground {
+    position: absolute;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    height: 26px;
+    border-top: 1px solid rgba(223, 202, 156, 0.25);
+    background:
+        repeating-linear-gradient(90deg,
+            transparent 0 22px,
+            rgba(223, 202, 156, 0.22) 22px 24px,
+            transparent 24px 41px,
+            rgba(223, 202, 156, 0.14) 41px 42px) 0 0 / 64px 6px repeat-x,
+        rgba(10, 10, 14, 0.55);
+    animation: journey-ground var(--journey-walk-ms, 1000ms) linear forwards;
+}
+
+/* --- The walker (player face) ------------------------------------------ */
+.journey-walker {
+    position: absolute;
+    bottom: 18px;
+    left: 50%;
+    width: 52px;
+    height: 52px;
+    margin-left: -26px;
+    animation: journey-walk-in var(--journey-walk-ms, 1000ms) cubic-bezier(0.25, 0.7, 0.4, 1) forwards;
+}
+
+.journey-face {
+    position: relative;
+    z-index: 1;
+    width: 52px;
+    height: 52px;
+    padding: 6px;
+    border-radius: 50%;
+    background: var(--bg-card);
+    border: 2px solid var(--accent-gold);
+    color: var(--accent-gold);
+    box-shadow: 0 0 12px rgba(223, 202, 156, 0.25);
+    transform-origin: 50% 100%;
+    animation: journey-step 0.3s ease-in-out infinite alternate;
+}
+.journey-face svg { width: 100%; height: 100%; display: block; }
+
+.journey-shadow {
+    position: absolute;
+    left: 50%;
+    bottom: -6px;
+    width: 40px;
+    height: 8px;
+    margin-left: -20px;
+    border-radius: 50%;
+    background: rgba(0, 0, 0, 0.5);
+    animation: journey-shadow 0.3s ease-in-out infinite alternate;
+}
+
+/* Dust kicked up behind each step */
+.journey-dust {
+    position: absolute;
+    bottom: -4px;
+    left: 4px;
+    width: 8px;
+    height: 8px;
+    border-radius: 50%;
+    background: rgba(223, 202, 156, 0.35);
+    opacity: 0;
+    animation: journey-dust 0.6s ease-out infinite;
+}
+.journey-dust.d2 { animation-delay: 0.2s; bottom: -2px; }
+.journey-dust.d3 { animation-delay: 0.4s; left: 10px; }
+
+/* --- Reveal: stop and react ---------------------------------------------- */
+.journey-reveal {
+    position: absolute;
+    z-index: 2;
+    left: 50%;
+    bottom: 100%;
+    width: 34px;
+    height: 34px;
+    margin: 0 0 8px -17px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    border-radius: 50%;
+    background: var(--bg-secondary);
+    border: 2px solid currentColor;
+    opacity: 0;
+    transform: translateY(6px) scale(0.4);
+}
+.journey-reveal.tone-danger   { color: var(--accent-danger); }
+.journey-reveal.tone-gold     { color: var(--accent-gold); }
+.journey-reveal.tone-positive { color: var(--color-positive); }
+.journey-reveal-mark { font-weight: 800; font-size: 1.3rem; line-height: 1; }
+.journey-reveal-rune { font-size: 1.2rem; line-height: 1; }
+
+.explore-journey.revealed .journey-walker {
+    animation: none;
+    transform: none;
+}
+.explore-journey.revealed .journey-bg,
+.explore-journey.revealed .journey-ground { animation-play-state: paused; }
+.explore-journey.revealed .journey-face,
+.explore-journey.revealed .journey-shadow,
+.explore-journey.revealed .journey-dust { animation: none; }
+.explore-journey.revealed .journey-reveal {
+    animation: journey-reveal-pop 0.32s cubic-bezier(0.3, 1.6, 0.5, 1) forwards;
+}
+/* A väsen: startled jump and a shake of the scene */
+.explore-journey.found-danger .journey-face {
+    animation: journey-startle 0.3s ease-out;
+    border-color: var(--accent-danger);
+}
+.explore-journey.found-danger .journey-scene { animation: journey-shake 0.3s ease-out; }
+.explore-journey.found-positive .journey-face { border-color: var(--color-positive); }
+
+/* --- Caption -------------------------------------------------------------- */
+.journey-caption {
+    margin: 0;
+    padding: var(--spacing-sm) var(--spacing-md) 2px;
+    text-align: center;
+    color: var(--text-accent);
+    font-style: italic;
+}
+.journey-skip-hint {
+    margin: 0;
+    padding: 0 var(--spacing-md) var(--spacing-sm);
+    text-align: center;
+    font-size: 0.75rem;
+    color: var(--text-muted);
+}
+
+/* --- Keyframes -------------------------------------------------------------- */
+@keyframes journey-pan {
+    from { transform: translateX(0); }
+    to   { transform: translateX(-22%); }
+}
+@keyframes journey-ground {
+    from { background-position: 0 0, 0 0; }
+    to   { background-position: -192px 0, 0 0; }
+}
+@keyframes journey-walk-in {
+    from { transform: translateX(-140px); }
+    to   { transform: translateX(0); }
+}
+@keyframes journey-step {
+    from { transform: translateY(0) rotate(-6deg); }
+    to   { transform: translateY(-7px) rotate(6deg); }
+}
+@keyframes journey-shadow {
+    from { transform: scaleX(1); opacity: 0.6; }
+    to   { transform: scaleX(0.75); opacity: 0.35; }
+}
+@keyframes journey-dust {
+    0%   { opacity: 0.8; transform: translate(0, 0) scale(0.6); }
+    100% { opacity: 0;   transform: translate(-18px, -8px) scale(1.4); }
+}
+@keyframes journey-reveal-pop {
+    from { opacity: 0; transform: translateY(6px) scale(0.4); }
+    to   { opacity: 1; transform: translateY(0) scale(1); }
+}
+@keyframes journey-startle {
+    0%   { transform: translateY(0); }
+    40%  { transform: translateY(-10px); }
+    100% { transform: translateY(0); }
+}
+@keyframes journey-shake {
+    0%, 100% { transform: translateX(0); }
+    25%      { transform: translateX(-4px); }
+    50%      { transform: translateX(4px); }
+    75%      { transform: translateX(-2px); }
+}
+
+/* Reduced motion: a still glimpse of the zone with the find already shown */
+.explore-journey.reduced-motion,
+.explore-journey.reduced-motion .journey-card { transition: none; }
+.explore-journey.reduced-motion .journey-bg,
+.explore-journey.reduced-motion .journey-ground,
+.explore-journey.reduced-motion .journey-walker,
+.explore-journey.reduced-motion .journey-face,
+.explore-journey.reduced-motion .journey-shadow,
+.explore-journey.reduced-motion .journey-scene,
+.explore-journey.reduced-motion .journey-reveal { animation: none; }
+.explore-journey.reduced-motion .journey-dust { display: none; }
+.explore-journey.reduced-motion.revealed .journey-reveal { opacity: 1; transform: none; }

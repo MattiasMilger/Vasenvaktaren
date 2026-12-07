@@ -185,9 +185,20 @@ Game.prototype.handleSurrender = function() {
     if (!this.currentCombat || !this.currentCombat.canTakePlayerAction('surrender')) return;
     const fleeingFrom = this.currentCombat;
 
+    // Outside the Endless Tower the cost depends on the retreat strike this
+    // flee would add (9g-game-modes.js); the tower run just ends.
+    const isTower = fleeingFrom.combatType === COMBAT_TYPES.ENDLESS_TOWER;
+    const strike = isTower ? 0 : this.getNextStrike();
+    const leavesBehind = isTower || this.strikeLeavesBehind(strike);
+    const costText = isTower
+        ? 'The väsen on the field stays behind to cover the retreat and is knocked out, and your climb ends.'
+        : this.describeStrikeCost(strike);
+    const strikeNote = isTower ? '' :
+        `<p class="text-muted">This will be retreat strike ${strike} of ${GAME_CONFIG.ABANDON_MAX_STRIKES}. Fleeing and closing the page cost the same, and each retreat costs more than the last until you win or lose ${GAME_CONFIG.ABANDON_STRIKE_DECAY_BATTLES} battles.</p>`;
+
     ui.showDialogue(
         'Flee?',
-        `<p>Flee from this battle? The väsen on the field stays behind to cover the retreat and is knocked out, and your party is left at very low health.</p>${this.getFleeWarningHTML()}${this.getModeWarningHTML('surrender')}`,
+        `<p>Flee from this battle? ${costText}</p>${this.getFleeWarningHTML(leavesBehind)}${leavesBehind ? this.getModeWarningHTML('surrender') : ''}${strikeNote}`,
         [
             {
                 text: `${uiIcon('surrender')}Flee`,
@@ -197,7 +208,7 @@ Game.prototype.handleSurrender = function() {
                     // floor's pause) while the dialogue was open
                     const combat = this.currentCombat;
                     if (!combat || combat !== fleeingFrom || !combat.canTakePlayerAction('surrender')) return;
-                    combat.executePlayerAction({ type: 'surrender' });
+                    combat.executePlayerAction({ type: 'surrender', leaveBehind: leavesBehind });
                 }
             },
             {

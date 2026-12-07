@@ -322,6 +322,15 @@ if (unlockAllInfoToggle) {
     });
 }
 
+// Quick Explore toggle (skips the explore walk, 8l-ui-explore.js)
+const quickExploreToggle = document.getElementById('quick-explore-toggle');
+if (quickExploreToggle) {
+    quickExploreToggle.checked = this.isQuickExploreEnabled();
+    quickExploreToggle.addEventListener('change', () => {
+        this.toggleQuickExplore(quickExploreToggle.checked);
+    });
+}
+
 // Disable Tutorial toggle
 const disableTipsToggle = document.getElementById('disable-tips-toggle');
 if (disableTipsToggle) {

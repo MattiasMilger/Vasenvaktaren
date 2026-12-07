@@ -79,7 +79,7 @@ Game.prototype.startGuardianCombat = function(guardian) {
 // Handle guardian combat end
 Game.prototype.handleGuardianCombatEnd = function(result, guardian) {
     if (result.surrendered) {
-        this.leavePartyAtLowHealth();
+        this.applyFleeCost(); // by retreat strike (9g-game-modes.js)
         this.endCombat();
         return;
     }

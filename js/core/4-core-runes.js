@@ -709,8 +709,9 @@ const BIND_RUNE_PROC_EFFECTS = {
 // Any two equipped runes that have no bindrune of their own form the generic
 // bindrune instead (see getActiveBindRunes), so every pair does something and
 // the defined bindrunes are the ones worth finding. It is not part of BIND_RUNES:
-// it never makes a rune eligible (getBindRuneEligibleRunes) and is never offered
-// as a pair by Auto Equip Runes.
+// it never makes a rune eligible (getBindRuneEligibleRunes). Auto Equip Runes
+// uses it only to fill rune slots left empty after the useful picks
+// (isRunePairWorthwhile), so a second rune always adds something.
 //
 // Every rune is tied to one attribute, and each rune of the pair adds half a
 // bonus to its own attribute: two runes tied to the same attribute give the
@@ -983,6 +984,26 @@ function getActiveBindRuneOfType(vasen, type) {
 // =============================================================================
 function getBindRuneEligibleRunes(vasen) {
     const eligible = new Set();
+    getViableBindRunes(vasen).forEach(br => br.runes.forEach(runeId => eligible.add(runeId)));
+    return eligible;
+}
+
+// Two runes worn together do something for this väsen: their defined bindrune
+// is viable for it, or they have none and form the generic bindrune (every
+// rune adds an attribute to it). A defined bindrune that isn't viable (e.g. an
+// element conversion with no attacks of the source element) replaces the
+// generic one, so that pair does nothing.
+function isRunePairWorthwhile(vasen, runeA, runeB) {
+    if (!runeA || !runeB || runeA === runeB) return false;
+    const defined = BIND_RUNES.find(br => br.runes.includes(runeA) && br.runes.includes(runeB));
+    if (defined) return getViableBindRunes(vasen).includes(defined);
+    return !!(getRuneGenericAttribute(runeA) || getRuneGenericAttribute(runeB));
+}
+
+// The BIND_RUNES pairs whose viability condition is met for this väsen (see
+// getBindRuneEligibleRunes above for the conditions)
+function getViableBindRunes(vasen) {
+    const viablePairs = [];
 
     const availableSkills = vasen.getAvailableSkills();
 
@@ -1054,12 +1075,10 @@ function getBindRuneEligibleRunes(vasen) {
                 viable = false;
         }
 
-        if (viable) {
-            br.runes.forEach(runeId => eligible.add(runeId));
-        }
+        if (viable) viablePairs.push(br);
     });
 
-    return eligible;
+    return viablePairs;
 }
 
 // =============================================================================

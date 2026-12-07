@@ -169,8 +169,11 @@ UIController.prototype.showMessage = function(text, type = 'info') {
         message.innerHTML = text;
         messageContainer.appendChild(message);
 
+        // Longer messages stay up longer (3-8 seconds), so they can be read
+        const textLength = message.textContent.length;
+        const duration = Math.min(8000, Math.max(3000, textLength * 50));
         setTimeout(() => {
             message.classList.add('fade-out');
             setTimeout(() => message.remove(), 300);
-        }, 3000);
+        }, duration);
     };
