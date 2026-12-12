@@ -198,7 +198,7 @@ const Music = (() => {
         const def = MOODS[name];
         if (!volumeNode) {
             volumeNode = ctx.createGain();
-            volumeNode.gain.value = Music.getVolume() / 100;
+            volumeNode.gain.value = volumeToGain(Music.getVolume());
             volumeNode.connect(master);
         }
         const gain = ctx.createGain();
@@ -288,7 +288,7 @@ const Music = (() => {
             localStorage.setItem(VOLUME_KEY, String(percent));
             if (volumeNode) {
                 try {
-                    volumeNode.gain.setTargetAtTime(percent / 100, volumeNode.context.currentTime, 0.05);
+                    volumeNode.gain.setTargetAtTime(volumeToGain(percent),volumeNode.context.currentTime, 0.05);
                 } catch (e) { /* ignore */ }
             }
         },

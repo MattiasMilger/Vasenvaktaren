@@ -17,6 +17,16 @@ function readVolume(key, fallback = 100) {
     return Number.isFinite(value) ? Math.min(100, Math.max(0, value)) : fallback;
 }
 
+// Turns a 0-100 volume slider value into a gain multiplier. Hearing is
+// logarithmic, so the slider is linear in decibels: 100% = 0 dB, and each
+// step down lowers the level by the same number of dB, reaching
+// -VOLUME_RANGE_DB just above 0%. 0% is silence.
+const VOLUME_RANGE_DB = 40;
+function volumeToGain(percent) {
+    if (percent <= 0) return 0;
+    return Math.pow(10, ((percent / 100 - 1) * VOLUME_RANGE_DB) / 20);
+}
+
 const Sound = (() => {
     const STORAGE_KEY = 'soundEnabled';
     const VOLUME_KEY = 'soundVolume';
@@ -158,7 +168,7 @@ const Sound = (() => {
         },
         play(name) {
             if (!this.isEnabled() || !SOUNDS[name]) return noop;
-            const volume = this.getVolume() / 100;
+            const volume = volumeToGain(this.getVolume());
             if (volume <= 0) return noop;
             const now = Date.now();
             if (now - (lastPlayed[name] || 0) < REPEAT_GUARD_MS) return noop;

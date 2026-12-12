@@ -294,7 +294,7 @@ const SaveSlots = {
 // =============================================================================
 const BACKUP_FORMAT = 'vasenvaktaren-backup';
 const BACKUP_SETTING_KEYS = [
-    'disableBeginnerTutorial', 'unlockAllInfo', 'runeSortOrder', 'vasenSortBy',
+    'disableBeginnerTutorial', 'runeSortOrder', 'vasenSortBy',
     'combatCardsMinimized', 'combatLogCollapsed', 'quickExplore', 'soundEnabled', 'musicEnabled',
     'soundVolume', 'musicVolume'
 ];
@@ -323,28 +323,38 @@ const GameBackup = {
         return !!data && data.format === BACKUP_FORMAT && Array.isArray(data.slots);
     },
 
-    // What restoring would do to each slot: { slot, data, problem }. Slots the
-    // backup has no save for are left as they are. Ragnarök saves are checked
-    // like single save files, against this browser's run registry merged with
-    // the backup's, so a backup can't bring back a save that has since fallen
-    // or roll one back to older progress.
+    // What restoring would do to each slot: { slot, data, problem, endedNow }.
+    // Slots the backup has no save for are left as they are. Ragnarök saves are
+    // checked against this browser's run registry merged with the backup's, so
+    // a backup can't roll one back to older progress. A run that has fallen or
+    // been deleted since the backup is still restored, but as an ended save
+    // (endedNow): it can be looked at, never played again.
     plan(backup) {
         const runs = this.mergeRuns(RunRegistry.readAll(), backup.runs);
         const plan = [];
         for (let slot = 0; slot < SaveSlots.count; slot++) {
-            const data = backup.slots[slot];
+            let data = backup.slots[slot];
             if (!data || typeof data !== 'object') continue;
             const loaded = new GameState();
             loaded.saveSlot = slot;
             let problem = null;
+            let endedNow = false;
             if (!loaded.deserialize(data) || !loaded.gameStarted) {
                 problem = 'unreadable';
             } else if (data.runId && !data.ended && getActiveModeIds(normalizeModes(data.modes)).length) {
                 const run = runs[data.runId];
-                if (run && run.ended) problem = 'over or deleted since this backup';
-                else if (run && run.counter > (data.saveCounter || 0)) problem = 'played further since this backup';
+                if (run && run.ended) {
+                    data = Object.assign({}, data, {
+                        ended: { cause: 'This run ended or was deleted after the backup was made.', date: Date.now() },
+                        pendingCombat: null,
+                        pendingEncounter: null
+                    });
+                    endedNow = true;
+                } else if (run && run.counter > (data.saveCounter || 0)) {
+                    problem = 'played further since this backup';
+                }
             }
-            plan.push({ slot, data, problem });
+            plan.push({ slot, data, problem, endedNow });
         }
         return plan;
     },

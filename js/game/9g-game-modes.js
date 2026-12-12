@@ -185,12 +185,14 @@ Game.prototype.restoreBackupFromMenu = function(backup) {
         return;
     }
 
-    const rows = plan.map(({ slot, data, problem }) => {
+    const rows = plan.map(({ slot, data, problem, endedNow }) => {
         const current = SaveSlots.read(slot);
         const replaces = current && !(data.runId && current.runId === data.runId)
             ? ` <span class="backup-row-note">(replaces ${escapeHTML(current.playerName || 'Väktare')})</span>` : '';
+        const ended = endedNow ? ' <span class="backup-row-note">(run is over: can be viewed, not played)</span>'
+            : data.ended ? ' (fallen)' : '';
         const status = problem ? ` <span class="backup-row-skip">skipped: ${problem}</span>` : replaces;
-        return `<li><strong>Slot ${slot + 1}:</strong> ${escapeHTML(data.playerName || 'Väktare')}${data.ended ? ' (fallen)' : ''}${status}</li>`;
+        return `<li><strong>Slot ${slot + 1}:</strong> ${escapeHTML(data.playerName || 'Väktare')}${ended}${status}</li>`;
     }).join('');
     const when = backup.createdAt ? ` from ${formatShortDate(backup.createdAt)}` : '';
 

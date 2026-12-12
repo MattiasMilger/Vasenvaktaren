@@ -419,9 +419,9 @@ label.setting-row:hover {
     cursor: pointer;
 }
 
-.setting-audio-row input[type="range"]:disabled {
+/* Dimmed while its toggle is off, but still draggable (dragging up turns it on) */
+.setting-audio-row input[type="range"].is-off {
     opacity: 0.4;
-    cursor: default;
 }
 
 .volume-value {

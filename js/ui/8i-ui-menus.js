@@ -34,21 +34,6 @@
         return !this.tipsDisabled;
     };
 
-    // Toggle the Lore Book Unlock All Info setting (persisted via localStorage,
-    // like the other UI display toggles). When on, every "i" info popup in the
-    // Lore Book shows its full details without having to be discovered in-game
-    // first (a wiki-style view). Off by default.
-    UIController.prototype.toggleUnlockAllInfo = function(enabled) {
-        this.unlockAllInfoEnabled = enabled;
-        localStorage.setItem('unlockAllInfo', this.unlockAllInfoEnabled ? 'true' : 'false');
-
-        // If the Lore Book is currently open, re-render immediately so the
-        // info buttons update without requiring the modal to be closed.
-        if (this.loreModal && this.loreModal.classList.contains('active')) {
-            this.renderLore();
-        }
-    };
-
     // Suggested save file name: vasenvaktaren-<player>-<rules>-<date>.json, so
     // several backups can be told apart. Characters not allowed in file names
     // are dropped. data: the save's data (a save slot's contents).

@@ -225,8 +225,10 @@ class UIController {
         this.combatCardsMinimized = savedCards !== null ? savedCards === 'true' : false;
         const savedVasenSortBy = localStorage.getItem('vasenSortBy');
         this.vasenSortBy = savedVasenSortBy !== null ? savedVasenSortBy : 'level'; // Sort option for väsen inventory: level, family, health, defense, durability, strength, wisdom, rarity
-        const savedUnlockAllInfo = localStorage.getItem('unlockAllInfo');
-        this.unlockAllInfoEnabled = savedUnlockAllInfo !== null ? savedUnlockAllInfo === 'true' : false;
+        // The "Lorebook Info Unlock" setting was removed: Lore Book info is only
+        // shown once discovered. Anyone who had it on just sees it turned off.
+        this.unlockAllInfoEnabled = false;
+        try { localStorage.removeItem('unlockAllInfo'); } catch (e) { /* ignore */ }
         this.tipsDisabled = localStorage.getItem('disableBeginnerTutorial') === 'true'; // Off by default
     }
 
@@ -313,54 +315,53 @@ class UIController {
 document.getElementById('settings-btn').addEventListener('click', () => this.showSettings());
 document.getElementById('close-settings').addEventListener('click', () => this.hideSettings());
 
-// Unlock All Info toggle (Lore Book)
-const unlockAllInfoToggle = document.getElementById('unlock-all-info-toggle');
-if (unlockAllInfoToggle) {
-    unlockAllInfoToggle.checked = this.unlockAllInfoEnabled;
-    unlockAllInfoToggle.addEventListener('change', () => {
-        this.toggleUnlockAllInfo(unlockAllInfoToggle.checked);
-    });
-}
-
-// Sound Effects toggle (0-core-audio.js)
-const soundToggle = document.getElementById('sound-toggle');
-if (soundToggle) {
-    soundToggle.checked = Sound.isEnabled();
-    soundToggle.addEventListener('change', () => {
-        Sound.setEnabled(soundToggle.checked);
-    });
-}
-
-// Music toggle (0-core-music.js)
-const musicToggle = document.getElementById('music-toggle');
-if (musicToggle) {
-    musicToggle.checked = Music.isEnabled();
-    musicToggle.addEventListener('change', () => {
-        Music.setEnabled(musicToggle.checked);
-    });
-}
-
-// Volume sliders for sound effects and music. Music changes while dragging;
-// sound effects play a sample when the slider is let go. A slider is
-// dimmed while its toggle is off.
-const bindVolumeSlider = (sliderId, toggle, audio, preview) => {
+// Sound Effects (0-core-audio.js) and Music (0-core-music.js): an on/off
+// toggle plus a volume slider each. Music changes while dragging; sound
+// effects play a sample when the slider is let go. The two stay in step:
+// dragging the slider to 0% turns the toggle off, dragging it up again turns
+// it back on, and turning the toggle on at 0% restores a usable volume.
+// The slider stays draggable while off, just dimmed.
+const RESTORE_VOLUME = 50;
+const bindAudioSetting = (toggleId, sliderId, audio, preview) => {
+    const toggle = document.getElementById(toggleId);
     const slider = document.getElementById(sliderId);
     const label = document.getElementById(sliderId + '-value');
-    if (!slider) return;
-    const show = () => { if (label) label.textContent = slider.value + '%'; };
-    const syncEnabled = () => { slider.disabled = !audio.isEnabled(); };
-    slider.value = audio.getVolume();
+    const show = () => {
+        if (!slider) return;
+        if (label) label.textContent = slider.value + '%';
+        slider.classList.toggle('is-off', !audio.isEnabled());
+    };
+    const setEnabled = (enabled) => {
+        if (audio.isEnabled() === enabled) return;
+        if (toggle) toggle.checked = enabled;
+        audio.setEnabled(enabled);
+    };
+    if (toggle) {
+        toggle.checked = audio.isEnabled();
+        toggle.addEventListener('change', () => {
+            // Turning on at 0% would still be silent: give it a volume first
+            if (toggle.checked && audio.getVolume() <= 0) {
+                audio.setVolume(RESTORE_VOLUME);
+                if (slider) slider.value = RESTORE_VOLUME;
+            }
+            audio.setEnabled(toggle.checked);
+            show();
+        });
+    }
+    if (slider) {
+        slider.value = audio.getVolume();
+        slider.addEventListener('input', () => {
+            const volume = Number(slider.value);
+            audio.setVolume(volume);
+            setEnabled(volume > 0);
+            show();
+        });
+        if (preview) slider.addEventListener('change', () => { if (Number(slider.value) > 0) preview(); });
+    }
     show();
-    syncEnabled();
-    if (toggle) toggle.addEventListener('change', syncEnabled);
-    slider.addEventListener('input', () => {
-        audio.setVolume(Number(slider.value));
-        show();
-    });
-    if (preview) slider.addEventListener('change', preview);
 };
-bindVolumeSlider('sound-volume', soundToggle, Sound, () => Sound.play('success'));
-bindVolumeSlider('music-volume', musicToggle, Music);
+bindAudioSetting('sound-toggle', 'sound-volume', Sound, () => Sound.play('success'));
+bindAudioSetting('music-toggle', 'music-volume', Music);
 
 // Quick Explore toggle (skips the explore walk, 8l-ui-explore.js)
 const quickExploreToggle = document.getElementById('quick-explore-toggle');
