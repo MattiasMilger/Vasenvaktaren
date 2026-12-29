@@ -39,7 +39,7 @@ const RUNES = {
         name: 'Ansuz',
         fullName: 'Ansuz',
         flavor: 'The voice of the gods. It transforms the brute force of the wielder\'s body into a calculated, insightful display of esoteric power.',
-        effect: 'This Väsen\'s strength attacks are considered wisdom attacks (they use wisdom and are checked against durability)'
+        effect: 'This väsen\'s Strength attacks become Wisdom attacks when that deals more damage'
     },
     'RAIDO': {
         id: 'RAIDO',
@@ -47,7 +47,7 @@ const RUNES = {
         name: 'Raido',
         fullName: 'Raido',
         flavor: 'The rune of the journey and the turning wheel. It drives the wielder\'s galdr forward as raw momentum, so even their insightful attacks land with the full weight of the body.',
-        effect: 'This väsen\'s wisdom attacks are considered strength attacks (they use strength and are checked against defense)'
+        effect: 'This väsen\'s Wisdom attacks become Strength attacks when that deals more damage'
     },
     'KAUNAN': {
         id: 'KAUNAN',
@@ -444,11 +444,11 @@ const BIND_RUNES = [
     },
 
     // ── ANSUZ + RAIDO ─────────────────────────────────────────────────────────
-    // All attacks use the attacker's highest attacking attribute (Strength or Wisdom).
+    // All attacks use Strength or Wisdom, whichever deals more damage to the target.
     {
         runes: ['ANSUZ', 'RAIDO'],
         type: 'use_best_stat',
-        get effectText() { return `This väsen's attacks use the highest attacking attribute`; },
+        get effectText() { return `This väsen's attacks use Strength or Wisdom, whichever deals more damage`; },
         symbols: `${RUNES.ANSUZ.symbol}${RUNES.RAIDO.symbol}`,
         names: `${RUNES.ANSUZ.name} ${RUNES.RAIDO.name}`
     },
@@ -618,8 +618,7 @@ const BIND_RUNES = [
     },
 
     // ── URUZ + ANSUZ / URUZ + RAIDO ───────────────────────────────────────────
-    // The attacks the partner rune converts (convertedType: the skill type it
-    // turns into the other attribute) cost RUNE_BIND_URUZ_CONVERTED_COST_INCREASE
+    // Attacks of the type the partner rune can convert (convertedType) cost RUNE_BIND_URUZ_CONVERTED_COST_INCREASE
     // more megin and deal RUNE_BIND_URUZ_CONVERTED_DAMAGE_BOOST more damage. Uruz's
     // larger megin pool pays for the extra cost. Attacks that are not converted
     // (e.g. Basic Strike, which is mixed) are not affected.
@@ -832,7 +831,8 @@ function healthThresholdBuffAllText() {
 }
 
 function convertedAttackBoostText(convertRune) {
-    return `This väsen's attacks converted by ${RUNES[convertRune].name} cost ${Math.round(GAME_CONFIG.RUNE_BIND_URUZ_CONVERTED_COST_INCREASE * 100)}% more megin and deal ${Math.round(GAME_CONFIG.RUNE_BIND_URUZ_CONVERTED_DAMAGE_BOOST * 100)}% more damage`;
+    const type = convertRune === 'ANSUZ' ? 'Strength' : 'Wisdom';
+    return `This väsen's ${type} attacks cost ${Math.round(GAME_CONFIG.RUNE_BIND_URUZ_CONVERTED_COST_INCREASE * 100)}% more megin and deal ${Math.round(GAME_CONFIG.RUNE_BIND_URUZ_CONVERTED_DAMAGE_BOOST * 100)}% more damage`;
 }
 
 // Builds a Fehu/Naudiz/Mannaz-style bindrune: `triggerText` describes when it rolls,
@@ -1135,9 +1135,8 @@ function isRuneSoloValidForVasen(vasen, runeId) {
         // Utility heal rune - only useful if the väsen has at least one utility skill
         case 'MANNAZ': return hasUtilitySkill;
 
-        // Attack-type conversion runes - only useful if the väsen has attacks of the source
-        // type AND the target stat is strictly higher than the source stat (converting to
-        // a weaker or equal stat is never beneficial).
+        // Attack-type conversion runes - counted as useful if the väsen has attacks of the
+        // source type AND the other stat is strictly higher, so they will often convert.
         case 'ANSUZ':  // Converts Strength attacks → uses Wisdom instead
             return hasStrengthAttack && vasen.calculateAttribute('wisdom') > vasen.calculateAttribute('strength');
         case 'RAIDO':  // Converts Wisdom attacks → uses Strength instead

@@ -234,7 +234,7 @@ const GAME_CONFIG = {
     RUNE_BIND_PROC_BUFF_STAGES: 1,                    // Ansuz/Raido: stages each of the rune's two attributes is raised by
     RUNE_BIND_PROC_HEAL_PERCENT: 0.08,                // Jera: fraction of max health healed
     RUNE_BIND_PROC_DEBUFF_STAGES: 1,                  // Inguz: stages the random enemy attribute is lowered by
-    // Uruz + Ansuz / Uruz + Raido: the attacks the partner rune converts (Ansuz: strength attacks,
+    // Uruz + Ansuz / Uruz + Raido: attacks the partner rune can convert (Ansuz: strength attacks,
     // Raido: wisdom attacks) cost more megin and deal more damage. The cost increase is applied
     // after the same-element discount, so it also counts for Odal's and Jera's cost threshold.
     RUNE_BIND_URUZ_CONVERTED_COST_INCREASE: 0.35,     // +% megin cost of converted attacks

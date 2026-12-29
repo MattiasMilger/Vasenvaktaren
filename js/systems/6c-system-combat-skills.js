@@ -279,21 +279,22 @@ Combat.prototype.calculateDamage = function(attacker, defender, skillName) {
         useStrength = true;
     }
 
-    // Ansuz: Strength attacks use Wisdom
-    if (attacker.hasRune('ANSUZ') && attackType === ATTACK_TYPES.STRENGTH) {
+    // Ansuz, Raido and Ansuz + Raido only switch attribute when the other one
+    // deals more damage to this defender, so they never weaken a hit
+    const bindRuneUseBestStat = hasUseBestStatBindRune(attacker);
+    const wisdomIsBetter = this.wisdomHitsHarder(attacker, defender);
+
+    // Bindrune - Use Best Stat (Ansuz + Raido): every attack, also mixed ones
+    if (bindRuneUseBestStat) {
+        useWisdom = wisdomIsBetter;
+        useStrength = !wisdomIsBetter;
+    } else if (attacker.hasRune('ANSUZ') && attackType === ATTACK_TYPES.STRENGTH && wisdomIsBetter) {
         useWisdom = true;
         useStrength = false;
-    }
-
-    // Raido: Wisdom attacks use Strength
-    if (attacker.hasRune('RAIDO') && attackType === ATTACK_TYPES.WISDOM) {
+    } else if (attacker.hasRune('RAIDO') && attackType === ATTACK_TYPES.WISDOM && !wisdomIsBetter) {
         useStrength = true;
         useWisdom = false;
     }
-
-    // Bindrune - Use Best Stat (Ansuz + Raido): all attacks use whichever of
-    // the attacker's Strength or Wisdom (with stage modifiers) is currently higher.
-    const bindRuneUseBestStat = hasUseBestStatBindRune(attacker);
 
     const matchup = this.applyJotunsFury(attacker, getMatchupType(skillElement, defender.species.element));
     const elementMod = DAMAGE_MULTIPLIERS[matchup];
@@ -307,58 +308,29 @@ Combat.prototype.calculateDamage = function(attacker, defender, skillName) {
     // Calculate damage based on attack type
     let totalDamage = 0;
 
-    if (skill.type === ATTACK_TYPES.MIXED) {
-        if (bindRuneUseBestStat) {
-            // Use the higher of strength/wisdom for both halves
-            const bestStat = attacker.getAttribute('strength') >= attacker.getAttribute('wisdom')
-                ? attacker.getAttribute('strength')
-                : attacker.getAttribute('wisdom');
-            const bestDef = attacker.getAttribute('strength') >= attacker.getAttribute('wisdom')
-                ? defender.getAttribute('defense')
-                : defender.getAttribute('durability');
-            totalDamage = this.calculateSingleTypeDamage(
-                power, bestStat, bestDef, damageRange, elementMod, damageMod
-            );
-        } else {
-            // 50% Strength, 50% Wisdom
-            const strengthDamage = this.calculateSingleTypeDamage(
-                power, attacker.getAttribute('strength'), defender.getAttribute('defense'),
-                damageRange, elementMod, damageMod
-            ) * GAME_CONFIG.MIXED_ATTACK_STRENGTH_PORTION;
+    if (useStrength && useWisdom) {
+        // Mixed: 50% Strength, 50% Wisdom
+        const strengthDamage = this.calculateSingleTypeDamage(
+            power, attacker.getAttribute('strength'), defender.getAttribute('defense'),
+            damageRange, elementMod, damageMod
+        ) * GAME_CONFIG.MIXED_ATTACK_STRENGTH_PORTION;
 
-            const wisdomDamage = this.calculateSingleTypeDamage(
-                power, attacker.getAttribute('wisdom'), defender.getAttribute('durability'),
-                damageRange, elementMod, damageMod
-            ) * GAME_CONFIG.MIXED_ATTACK_WISDOM_PORTION;
+        const wisdomDamage = this.calculateSingleTypeDamage(
+            power, attacker.getAttribute('wisdom'), defender.getAttribute('durability'),
+            damageRange, elementMod, damageMod
+        ) * GAME_CONFIG.MIXED_ATTACK_WISDOM_PORTION;
 
-            totalDamage = strengthDamage + wisdomDamage;
-        }
+        totalDamage = strengthDamage + wisdomDamage;
     } else if (useStrength) {
-        if (bindRuneUseBestStat && attacker.getAttribute('wisdom') > attacker.getAttribute('strength')) {
-            // Wisdom is higher - use wisdom stat, check vs durability
-            totalDamage = this.calculateSingleTypeDamage(
-                power, attacker.getAttribute('wisdom'), defender.getAttribute('durability'),
-                damageRange, elementMod, damageMod
-            );
-        } else {
-            totalDamage = this.calculateSingleTypeDamage(
-                power, attacker.getAttribute('strength'), defender.getAttribute('defense'),
-                damageRange, elementMod, damageMod
-            );
-        }
+        totalDamage = this.calculateSingleTypeDamage(
+            power, attacker.getAttribute('strength'), defender.getAttribute('defense'),
+            damageRange, elementMod, damageMod
+        );
     } else if (useWisdom) {
-        if (bindRuneUseBestStat && attacker.getAttribute('strength') > attacker.getAttribute('wisdom')) {
-            // Strength is higher - use strength stat, check vs defense
-            totalDamage = this.calculateSingleTypeDamage(
-                power, attacker.getAttribute('strength'), defender.getAttribute('defense'),
-                damageRange, elementMod, damageMod
-            );
-        } else {
-            totalDamage = this.calculateSingleTypeDamage(
-                power, attacker.getAttribute('wisdom'), defender.getAttribute('durability'),
-                damageRange, elementMod, damageMod
-            );
-        }
+        totalDamage = this.calculateSingleTypeDamage(
+            power, attacker.getAttribute('wisdom'), defender.getAttribute('durability'),
+            damageRange, elementMod, damageMod
+        );
     }
 
     return {
@@ -367,13 +339,21 @@ Combat.prototype.calculateDamage = function(attacker, defender, skillName) {
         attackType: skill.type,
         element: skillElement,
         bindRuneEleConverted: bindRuneEleConverted,
-        bindRuneUseBestStat: bindRuneUseBestStat && (useStrength || useWisdom || skill.type === ATTACK_TYPES.MIXED),
+        bindRuneUseBestStat: bindRuneUseBestStat,
         // Uruz + Ansuz / Uruz + Raido and Naudiz + Odal changed this hit's damage
         bindRuneConvertedAttack: getConvertedAttackBindRune(attacker, skillName) !== null,
         bindRuneNaudizOdal: this.naudizOdalApplies(attacker, skillName, matchup),
         // Dagaz + Jera: the Dagaz bonus applied only because of the extra rounds
         bindRuneDagazExtended: attacker.hasRune('DAGAZ') && !attacker.combatFlags.isFirstRound && attacker.combatFlags.dagazBonusRoundsLeft > 0
     };
+};
+
+// True if a Wisdom hit would deal more damage to this defender than a Strength
+// hit (everything else in the damage formula is the same for both)
+Combat.prototype.wisdomHitsHarder = function(attacker, defender) {
+    const value = (attack, defense) => attacker.getAttribute(attack) /
+        (defender.getAttribute(defense) + GAME_CONFIG.DEFENSE_CONSTANT);
+    return value('wisdom', 'durability') > value('strength', 'defense');
 };
 
 // Damage multiplier from the attacker's damage runes, the defender's Fehu and
