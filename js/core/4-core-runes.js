@@ -444,11 +444,12 @@ const BIND_RUNES = [
     },
 
     // ── ANSUZ + RAIDO ─────────────────────────────────────────────────────────
-    // All attacks use Strength or Wisdom, whichever deals more damage to the target.
+    // All attacks use Strength or Wisdom, whichever deals more damage to the target,
+    // and deal RUNE_BIND_ANSUZ_RAIDO_DAMAGE_BOOST more damage.
     {
         runes: ['ANSUZ', 'RAIDO'],
         type: 'use_best_stat',
-        get effectText() { return `This väsen's attacks use Strength or Wisdom, whichever deals more damage`; },
+        get effectText() { return `This väsen's attacks use Strength or Wisdom, whichever deals more damage, and deal ${Math.round(GAME_CONFIG.RUNE_BIND_ANSUZ_RAIDO_DAMAGE_BOOST * 100)}% more damage`; },
         symbols: `${RUNES.ANSUZ.symbol}${RUNES.RAIDO.symbol}`,
         names: `${RUNES.ANSUZ.name} ${RUNES.RAIDO.name}`
     },

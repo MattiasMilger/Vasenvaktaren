@@ -203,6 +203,8 @@ const GAME_CONFIG = {
 
     // Bindrunes
     // Gifu + Mannaz: Mannaz's utility heal also heals allies (reuses RUNE_MANNAZ_HEAL_PERCENT, once per combat)
+    // Ansuz + Raido: every attack uses the better attribute and deals more damage
+    RUNE_BIND_ANSUZ_RAIDO_DAMAGE_BOOST: 0.10,         // +% damage of all attacks
     // Inguz + Dagaz: lowers a random enemy attribute when this väsen enters the battlefield
     RUNE_BIND_INGUZ_DAGAZ_DEBUFF_STAGES: 1,           // Stages the random enemy attribute is lowered by
     // Jera + Odal: low cost skills have a chance to raise a random attribute (reuses RUNE_ODAL_COST_THRESHOLD)

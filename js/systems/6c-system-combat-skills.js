@@ -381,6 +381,11 @@ Combat.prototype.getDamageModifier = function(attacker, defender, skillName, ski
         damageMod += GAME_CONFIG.RUNE_BIND_URUZ_CONVERTED_DAMAGE_BOOST;
     }
 
+    // Ansuz + Raido: all attacks hit harder (the attribute is picked in calculateDamage)
+    if (hasUseBestStatBindRune(attacker)) {
+        damageMod += GAME_CONFIG.RUNE_BIND_ANSUZ_RAIDO_DAMAGE_BOOST;
+    }
+
     // Dagaz: first round bonus (Dagaz + Jera: lasts RUNE_BIND_DAGAZ_JERA_ROUNDS rounds)
     if (attacker.hasRune('DAGAZ') && (attacker.combatFlags.isFirstRound || attacker.combatFlags.dagazBonusRoundsLeft > 0)) {
         damageMod += GAME_CONFIG.RUNE_DAGAZ_DAMAGE_BOOST;
