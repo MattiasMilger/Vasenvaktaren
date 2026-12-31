@@ -149,8 +149,8 @@
 .journey-reveal.tone-danger   { color: var(--accent-danger); }
 .journey-reveal.tone-gold     { color: var(--accent-gold); }
 .journey-reveal.tone-positive { color: var(--color-positive); }
-.journey-reveal-mark { font-weight: 800; font-size: 1.3rem; line-height: 1; }
-.journey-reveal-rune { font-size: 1.2rem; line-height: 1; }
+/* Drops the side margin .ui-icon has next to labels, which pushed icons left */
+.journey-reveal svg { display: block; margin: 0; }
 
 .explore-journey.revealed .journey-walker {
     animation: none;

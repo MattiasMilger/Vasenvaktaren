@@ -128,17 +128,29 @@ UIController.prototype.playExploreJourney = function(result, options, onDone) {
     journey.reveal = reveal;
 };
 
+// A text character (!, rune) as an SVG, centred on its drawn shape. Centring
+// the text box instead leaves glyphs off-centre, differently for each font.
+function getCenteredGlyphSVG(glyph, size, weight = 400) {
+    const ctx = document.createElement('canvas').getContext('2d');
+    ctx.font = `${weight} ${size}px ${getComputedStyle(document.body).fontFamily}`;
+    ctx.textAlign = 'center';
+    const m = ctx.measureText(glyph);
+    const x = 15 + (m.actualBoundingBoxLeft - m.actualBoundingBoxRight) / 2;
+    const y = 15 + (m.actualBoundingBoxAscent - m.actualBoundingBoxDescent) / 2;
+    return `<svg viewBox="0 0 30 30" width="30" height="30" fill="currentColor" aria-hidden="true"><text x="${x}" y="${y}" text-anchor="middle" font-size="${size}" font-weight="${weight}">${glyph}</text></svg>`;
+}
+
 // The icon that pops up above the player's head
 UIController.prototype.getExploreRevealHTML = function(result) {
     switch (result.type) {
-        case 'vasen': return '<span class="journey-reveal-mark">!</span>';
+        case 'vasen': return getCenteredGlyphSVG('!', 21, 800);
         case 'rune': {
             const rune = RUNES[result.runeId];
-            return rune ? `<span class="journey-reveal-rune">${rune.symbol}</span>` : uiIcon('runes', 22);
+            return rune ? getCenteredGlyphSVG(rune.symbol, 19) : uiIcon('runes', 22);
         }
         case 'item': return uiIcon('items', 22);
         case 'well': return uiIcon('heal', 22);
-        default:     return '<span class="journey-reveal-mark">?</span>';
+        default:     return getCenteredGlyphSVG('?', 21, 800);
     }
 };
 
